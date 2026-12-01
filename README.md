@@ -15,9 +15,9 @@
 
 ## 当前状态
 
-> **当前阶段：项目初始化完成，进入需求构思与技术选型讨论阶段。**
+> **当前阶段：需求构思与架构评审已定案，准备进入 1 周开发冲刺（Phase 0 脚手架搭建）。**
 
-目前工作区仅初始化了 Git 仓库、基础配置与构思文档，**尚未锁定前后端框架、数据库或脚手架代码**，以便在充分梳理业务场景后再确定最合适的技术方案。
+经过两轮架构与产品方案评审，本项目已最终锁定 **Next.js（App Router）+ TypeScript + Tailwind CSS + shadcn/ui + Prisma（PostgreSQL / Neon 免费层）+ ECharts** 技术路线，支持 **0 成本部署至 Vercel** 与本地标准启动运行。完整开发计划与核心决策已归档至 `docs/master-plan.md` 与 `docs/decisions.md`。
 
 ## 目录结构
 
@@ -27,8 +27,9 @@
 ├── .gitignore                  # 通用忽略规则（兼容后续 Node/Python/Java 等技术栈）
 ├── README.md                   # 项目概览与当前进展说明
 └── docs/
+    ├── master-plan.md          # 最终版 1 周开发计划（技术栈、身份权限、状态机、数据分析与排期）
     ├── project-brainstorm.md   # 项目需求构思与方案讨论工作表
-    └── decisions.md            # 关键架构与产品决策记录（ADR）
+    └── decisions.md            # 关键架构与产品决策记录（ADR-001 ~ ADR-005）
 ```
 
-> 后续确定技术栈后，将在此目录下补充前端、后端、数据库及脚本等工程代码目录。
+> 下一步将从 Phase 0（工程脚手架与 PostgreSQL 迁移验证）正式进入编码实现阶段。
