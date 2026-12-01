@@ -1,5 +1,5 @@
 import type { ApiErrorBody, FieldErrors } from "@/lib/api/errors";
-import { sanitizeNextPath } from "@/lib/auth/session";
+import { sanitizeNextPath } from "@/lib/auth/next-path";
 
 export class ApiClientError extends Error {
   readonly status: number;
