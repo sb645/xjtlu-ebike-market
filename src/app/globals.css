@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-canvas: #f8fafc;
+  --color-surface: #ffffff;
+  --color-ink: #0f172a;
+  --color-muted: #475569;
+  --color-border: #e2e8f0;
+  --color-brand: #1e3a5f;
+  --color-brand-hover: #162d4a;
+  --color-accent: #0f766e;
+  --color-warning: #b45309;
+  --color-danger: #be123c;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family:
+      -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

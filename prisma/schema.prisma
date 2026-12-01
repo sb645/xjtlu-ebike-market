@@ -1,0 +1,224 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum AccountStatus {
+  ACTIVE
+  BANNED
+}
+
+enum ActiveRole {
+  BUYER
+  SELLER
+  ADMIN
+}
+
+enum VehicleStatus {
+  AVAILABLE
+  RESERVED
+  SOLD
+  OFF_SHELF
+}
+
+enum ModerationStatus {
+  APPROVED
+  PENDING_REVIEW
+  REJECTED
+}
+
+enum ReservationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+  EXPIRED
+  COMPLETED
+}
+
+enum LicenseType {
+  GREEN_PLATE
+  TEMP_WHITE_PLATE
+  NO_PLATE
+}
+
+enum BatteryType {
+  LITHIUM
+  LEAD_ACID
+}
+
+enum CampusZone {
+  SIP_NORTH
+  SIP_SOUTH
+  WENXING_WENCUI
+  HANLIN_DUSHU
+  TAICANG
+}
+
+enum AnalyticsEventType {
+  VIEW_LISTING
+  FAVORITE
+  UNFAVORITE
+  CREATE_RESERVATION
+  COMPLETE_DEAL
+}
+
+model User {
+  id              String       @id @default(cuid())
+  email           String       @unique
+  passwordHash    String
+  name            String
+  studentVerified Boolean      @default(false)
+  canBuy          Boolean      @default(true)
+  isSeller        Boolean      @default(false)
+  isAdmin         Boolean      @default(false)
+  contactWechat   String?
+  contactPhone    String?
+  campusZone      CampusZone   @default(SIP_NORTH)
+  status          AccountStatus @default(ACTIVE)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  sessions        Session[]
+  vehicles        Vehicle[]
+  reservations    Reservation[]
+  favorites       Favorite[]
+  auditLogs       AuditLog[]
+  uploadedImages  UploadedImage[]
+  analyticsEvents AnalyticsEvent[]
+}
+
+model Session {
+  id         String     @id @default(cuid())
+  tokenHash  String     @unique
+  userId     String
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activeRole ActiveRole
+  expiresAt  DateTime
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Vehicle {
+  id               String           @id @default(cuid())
+  sellerId         String
+  seller           User             @relation(fields: [sellerId], references: [id], onDelete: Restrict)
+  title            String
+  brand            String
+  model            String
+  originalPrice    Int
+  askingPrice      Int
+  purchaseYear     Int
+  ageMonths        Int
+  batteryType      BatteryType
+  batteryHealth    Int
+  rangeKm          Int
+  licenseType      LicenseType
+  accessories      String[]
+  campusZone       CampusZone
+  pickupLandmark   String
+  description      String
+  images           String[]
+  status           VehicleStatus    @default(AVAILABLE)
+  moderationStatus ModerationStatus @default(APPROVED)
+  anomalyReason    String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  deletedAt        DateTime?
+
+  reservations    Reservation[]
+  favorites       Favorite[]
+  analyticsEvents AnalyticsEvent[]
+
+  @@index([status, moderationStatus, deletedAt])
+  @@index([sellerId])
+  @@index([brand, ageMonths])
+  @@index([campusZone])
+  @@index([createdAt])
+}
+
+// Note: The initial SQL migration adds a partial unique index to enforce
+// concurrency safety at the database layer:
+// CREATE UNIQUE INDEX "Reservation_one_accepted_per_vehicle"
+// ON "Reservation" ("vehicleId") WHERE "status" = 'ACCEPTED';
+model Reservation {
+  id             String            @id @default(cuid())
+  vehicleId      String
+  vehicle        Vehicle           @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  buyerId        String
+  buyer          User              @relation(fields: [buyerId], references: [id], onDelete: Restrict)
+  status         ReservationStatus @default(PENDING)
+  scheduledAt    DateTime
+  pickupLandmark String
+  buyerNote      String
+  agreedPrice    Int?
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@index([vehicleId, status])
+  @@index([buyerId, status])
+  @@index([createdAt])
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vehicleId String
+  vehicle   Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, vehicleId])
+}
+
+model AnalyticsEvent {
+  id         String             @id @default(cuid())
+  eventType  AnalyticsEventType
+  vehicleId  String?
+  vehicle    Vehicle?           @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  userId     String?
+  user       User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  visitorKey String
+  createdAt  DateTime           @default(now())
+
+  @@index([eventType, createdAt])
+  @@index([vehicleId, eventType, visitorKey])
+}
+
+model AuditLog {
+  id         String      @id @default(cuid())
+  actorId    String?
+  actor      User?       @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actorRole  ActiveRole?
+  action     String
+  targetType String
+  targetId   String?
+  metadata   Json?
+  createdAt  DateTime    @default(now())
+
+  @@index([createdAt])
+  @@index([action])
+}
+
+model UploadedImage {
+  id         String   @id @default(cuid())
+  uploaderId String
+  uploader   User     @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+  mimeType   String   @default("image/jpeg")
+  sizeBytes  Int
+  data       Bytes
+  createdAt  DateTime @default(now())
+
+  @@index([uploaderId])
+}

@@ -28,6 +28,9 @@ build/
 .vite/
 .output/
 coverage/
+tsconfig.tsbuildinfo
+next-env.d.ts
+.vercel
 
 # Python
 __pycache__/
@@ -46,3 +49,4 @@ out/
 *.sqlite
 *.sqlite3
 *.sqlite3-journal
+prisma/dev.db
