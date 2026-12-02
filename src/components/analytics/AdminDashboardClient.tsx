@@ -5,19 +5,35 @@ import type { EChartsCoreOption } from "echarts/core";
 import {
   ArrowDownRight,
   ArrowUpRight,
+  BadgeCheck,
+  CircleCheck,
+  CircleX,
   ClipboardList,
   Download,
   ExternalLink,
+  FileClock,
   Filter,
+  LayoutDashboard,
   LoaderCircle,
   Minus,
   RefreshCw,
   ShieldCheck,
   TrendingUp,
   TriangleAlert,
+  Users,
+  X,
+  type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  AdminAuditLogsPanel,
+  AdminUsersPanel,
+  AdminVehiclesPanel,
+  CSV_EXPORT_SUCCESS_MESSAGE,
+  downloadAdminCsv,
+  type AdminExportType,
+} from "@/components/analytics/AdminGovernancePanels";
 import {
   BrandPriceBoxplotChart,
   CampusSupplyDemandChart,
@@ -44,6 +60,7 @@ import {
   CardTitle,
   EmptyState,
   focusRingClass,
+  Input,
 } from "@/components/ui";
 import { ApiClientError, apiFetch } from "@/lib/api/client";
 import {
@@ -76,6 +93,25 @@ const rangeLabel = (range: AnalyticsRange) =>
 
 const nf = (value: number) => value.toLocaleString("zh-CN");
 
+type AdminView = "overview" | "vehicles" | "users" | "audit";
+
+const VIEW_TABS: ReadonlyArray<{ key: AdminView; label: string; icon: LucideIcon }> = [
+  { key: "overview", label: "数据大盘", icon: LayoutDashboard },
+  { key: "vehicles", label: "车辆与定价审核", icon: ShieldCheck },
+  { key: "users", label: "用户管理", icon: Users },
+  { key: "audit", label: "审计日志", icon: FileClock },
+];
+
+const EXPORT_LABELS: Record<AdminExportType, string> = {
+  vehicles: "导出车辆 CSV",
+  orders: "导出订单 CSV",
+};
+
+interface Notice {
+  tone: "success" | "error";
+  message: string;
+}
+
 export interface AdminDashboardClientProps {
   initialData: AdminDashboardDto;
 }
@@ -85,9 +121,63 @@ export function AdminDashboardClient({ initialData }: AdminDashboardClientProps)
   const [pendingRange, setPendingRange] = useState<AnalyticsRange | null>(null);
   const [error, setError] = useState<string | null>(null);
   const requestSeq = useRef(0);
+  const [view, setView] = useState<AdminView>("overview");
+  const [vehiclesPreset, setVehiclesPreset] = useState<{ moderation: "ALL" | "PENDING_REVIEW"; nonce: number }>({
+    moderation: "ALL",
+    nonce: 0,
+  });
+  const [exporting, setExporting] = useState<AdminExportType | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const noticeTimer = useRef<number | null>(null);
+  const tabsId = useId();
 
   const activeRange = pendingRange ?? data.range;
   const loading = pendingRange !== null;
+
+  function showNotice(next: Notice) {
+    if (noticeTimer.current !== null) window.clearTimeout(noticeTimer.current);
+    setNotice(next);
+    noticeTimer.current = window.setTimeout(() => {
+      setNotice(null);
+      noticeTimer.current = null;
+    }, next.tone === "success" ? 6000 : 10000);
+  }
+
+  async function exportCsv(type: AdminExportType) {
+    if (exporting) return;
+    setExporting(type);
+    try {
+      const { filename } = await downloadAdminCsv(type, data.range);
+      showNotice({ tone: "success", message: `${CSV_EXPORT_SUCCESS_MESSAGE} · ${filename}` });
+    } catch (err) {
+      showNotice({
+        tone: "error",
+        message: err instanceof Error ? err.message : "CSV 导出失败，请稍后重试",
+      });
+    } finally {
+      setExporting(null);
+    }
+  }
+
+  function refreshOverview() {
+    void loadRange(data.range);
+  }
+
+  function openReviewQueue() {
+    setVehiclesPreset((prev) => ({ moderation: "PENDING_REVIEW", nonce: prev.nonce + 1 }));
+    setView("vehicles");
+  }
+
+  function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    event.preventDefault();
+    const index = VIEW_TABS.findIndex((t) => t.key === view);
+    const delta = event.key === "ArrowRight" ? 1 : -1;
+    const next = VIEW_TABS[(index + delta + VIEW_TABS.length) % VIEW_TABS.length];
+    if (!next) return;
+    setView(next.key);
+    document.getElementById(`${tabsId}-tab-${next.key}`)?.focus();
+  }
 
   async function loadRange(range: AnalyticsRange) {
     const seq = ++requestSeq.current;
@@ -117,7 +207,9 @@ export function AdminDashboardClient({ initialData }: AdminDashboardClientProps)
               <ShieldCheck aria-hidden="true" />
               管理员
             </Badge>
-            <Badge variant="neutral">大盘 v1</Badge>
+            <Badge variant="accent" dot>
+              实时聚合
+            </Badge>
           </div>
           <h1 className="text-3xl font-semibold tracking-tight text-ink">全站数据大盘</h1>
           <p className="text-sm text-muted">
@@ -128,32 +220,35 @@ export function AdminDashboardClient({ initialData }: AdminDashboardClientProps)
         </div>
 
         <div className="flex flex-col items-start gap-2 lg:items-end">
-          <div
-            role="radiogroup"
-            aria-label="统计时间范围"
-            className="inline-flex rounded-lg border border-border bg-surface p-1"
-          >
-            {RANGE_OPTIONS.map((option) => {
-              const selected = option.value === activeRange;
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => {
-                    if (option.value !== activeRange) void loadRange(option.value);
-                  }}
-                  className={cn(
-                    "h-8 rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors",
-                    focusRingClass,
-                    selected ? "bg-brand text-white" : "text-muted hover:bg-canvas hover:text-ink",
-                  )}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+            <ExportButtons exporting={exporting} range={data.range} onExport={(t) => void exportCsv(t)} />
+            <div
+              role="radiogroup"
+              aria-label="统计时间范围"
+              className="inline-flex rounded-lg border border-border bg-surface p-1"
+            >
+              {RANGE_OPTIONS.map((option) => {
+                const selected = option.value === activeRange;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => {
+                      if (option.value !== activeRange) void loadRange(option.value);
+                    }}
+                    className={cn(
+                      "h-8 rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors",
+                      focusRingClass,
+                      selected ? "bg-brand text-white" : "text-muted hover:bg-canvas hover:text-ink",
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
           <p aria-live="polite" className="h-4 text-xs text-muted">
             {loading ? (
@@ -165,6 +260,75 @@ export function AdminDashboardClient({ initialData }: AdminDashboardClientProps)
           </p>
         </div>
       </header>
+
+      <div
+        role="tablist"
+        aria-label="管理控制台视图"
+        className="-mx-4 flex gap-1 overflow-x-auto border-b border-border px-4 sm:mx-0 sm:px-0"
+      >
+        {VIEW_TABS.map((tab) => {
+          const selected = tab.key === view;
+          const Icon = tab.icon;
+          const count = tab.key === "vehicles" ? data.pendingAnomalies.length : 0;
+          return (
+            <button
+              key={tab.key}
+              id={`${tabsId}-tab-${tab.key}`}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              aria-controls={selected ? `${tabsId}-panel-${tab.key}` : undefined}
+              tabIndex={selected ? 0 : -1}
+              onKeyDown={onTabKeyDown}
+              onClick={() => setView(tab.key)}
+              className={cn(
+                "relative -mb-px inline-flex h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium whitespace-nowrap transition-colors",
+                focusRingClass,
+                selected
+                  ? "border-brand text-brand"
+                  : "border-transparent text-muted hover:border-border hover:text-ink",
+              )}
+            >
+              <Icon aria-hidden="true" className="size-4" />
+              {tab.label}
+              {count > 0 ? (
+                <Badge variant="warning" className="tabular-nums">
+                  {count}
+                </Badge>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+
+      {notice ? (
+        <div
+          role={notice.tone === "success" ? "status" : "alert"}
+          className={cn(
+            "flex items-start justify-between gap-3 rounded-lg border px-4 py-3 text-sm",
+            notice.tone === "success"
+              ? "border-accent/20 bg-accent/8 text-accent"
+              : "border-danger/20 bg-danger/8 text-danger",
+          )}
+        >
+          <span className="flex items-start gap-2">
+            {notice.tone === "success" ? (
+              <CircleCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            ) : (
+              <CircleX aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            )}
+            <span className="break-all">{notice.message}</span>
+          </span>
+          <button
+            type="button"
+            aria-label="关闭提示"
+            onClick={() => setNotice(null)}
+            className={cn("rounded p-0.5 opacity-70 hover:opacity-100", focusRingClass)}
+          >
+            <X aria-hidden="true" className="size-4" />
+          </button>
+        </div>
+      ) : null}
 
       {error ? (
         <div
@@ -182,52 +346,122 @@ export function AdminDashboardClient({ initialData }: AdminDashboardClientProps)
         </div>
       ) : null}
 
-      <div
-        aria-busy={loading || undefined}
-        className={cn("space-y-6 transition-opacity", loading && "pointer-events-none opacity-60")}
-      >
-        <KpiRow data={data} />
-        <InsightsRow insights={data.insights} />
+      {view === "overview" ? (
+        <div
+          id={`${tabsId}-panel-overview`}
+          role="tabpanel"
+          aria-labelledby={`${tabsId}-tab-overview`}
+          aria-busy={loading || undefined}
+          className={cn("space-y-6 transition-opacity", loading && "pointer-events-none opacity-60")}
+        >
+          <KpiRow data={data} />
+          <InsightsRow insights={data.insights} />
 
-        <section aria-label="核心图表" className="grid gap-4 lg:grid-cols-2">
-          <ChartCard
-            className="lg:col-span-2"
-            title="上架、成交与撮合成交额趋势"
-            description="柱：每日新增上架与成交笔数（右轴）；线：每日撮合成交额（左轴）。缺失日期按 0 补齐。"
-            meta={`${rangeLabel(data.range)} · n=${data.trend.reduce((sum, p) => sum + p.completedDeals, 0)} 笔成交`}
-          >
-            <TrendChart points={data.trend} />
-          </ChartCard>
+          <section aria-label="核心图表" className="grid gap-4 lg:grid-cols-2">
+            <ChartCard
+              className="lg:col-span-2"
+              title="上架、成交与撮合成交额趋势"
+              description="柱：每日新增上架与成交笔数（右轴）；线：每日撮合成交额（左轴）。缺失日期按 0 补齐。"
+              meta={`${rangeLabel(data.range)} · n=${data.trend.reduce((sum, p) => sum + p.completedDeals, 0)} 笔成交`}
+            >
+              <TrendChart points={data.trend} />
+            </ChartCard>
 
-          <AgeRetentionCard scatter={data.ageRetention} />
+            <AgeRetentionCard scatter={data.ageRetention} />
 
-          <ChartCard
-            title="主流品牌价格箱线图"
-            description="成交与在售价格的五数概括，红点为离群价格；样本 n<3 的品牌单独标注。"
-            meta={`${data.brandBoxplots.filter((b) => !b.insufficient).length} 个品牌可绘制`}
-          >
-            <BrandPriceBoxplotChart items={data.brandBoxplots} height={300} />
-          </ChartCard>
+            <ChartCard
+              title="主流品牌价格箱线图"
+              description="成交与在售价格的五数概括，红点为离群价格；样本 n<3 的品牌单独标注。"
+              meta={`${data.brandBoxplots.filter((b) => !b.insufficient).length} 个品牌可绘制`}
+            >
+              <BrandPriceBoxplotChart items={data.brandBoxplots} height={300} />
+            </ChartCard>
 
-          <ChartCard
-            title="西浦五区供需对比"
-            description="供给 = 校区在售车辆；需求 = 预约 + 收藏次数。"
-            meta={`在售 n=${data.campusSupplyDemand.reduce((s, c) => s + c.activeSupply, 0)}`}
-          >
-            <CampusSupplyDemandChart items={data.campusSupplyDemand} height={300} />
-          </ChartCard>
+            <ChartCard
+              title="西浦五区供需对比"
+              description="供给 = 校区在售车辆；需求 = 预约 + 收藏次数。"
+              meta={`在售 n=${data.campusSupplyDemand.reduce((s, c) => s + c.activeSupply, 0)}`}
+            >
+              <CampusSupplyDemandChart items={data.campusSupplyDemand} height={300} />
+            </ChartCard>
 
-          <ChartCard
-            title="去重行为转化漏斗"
-            description="按（访客，车辆）去重并排除卖家自浏览：浏览 → 收藏 → 发起预约 → 完成成交。"
-            meta={`起点 n=${nf(data.funnel[0]?.count ?? 0)}`}
-          >
-            <FunnelBlock steps={data.funnel} />
-          </ChartCard>
-        </section>
+            <ChartCard
+              title="去重行为转化漏斗"
+              description="按（访客，车辆）去重并排除卖家自浏览：浏览 → 收藏 → 发起预约 → 完成成交。"
+              meta={`起点 n=${nf(data.funnel[0]?.count ?? 0)}`}
+            >
+              <FunnelBlock steps={data.funnel} />
+            </ChartCard>
+          </section>
 
-        <AnomalyTable items={data.pendingAnomalies} />
-      </div>
+          <AnomalyTable
+            items={data.pendingAnomalies}
+            range={data.range}
+            exporting={exporting}
+            onExport={(t) => void exportCsv(t)}
+            onOpenQueue={openReviewQueue}
+            onResolved={(message) => {
+              showNotice({ tone: "success", message });
+              refreshOverview();
+            }}
+          />
+        </div>
+      ) : (
+        <div
+          id={`${tabsId}-panel-${view}`}
+          role="tabpanel"
+          aria-labelledby={`${tabsId}-tab-${view}`}
+        >
+          {view === "vehicles" ? (
+            <AdminVehiclesPanel
+              key={vehiclesPreset.nonce}
+              initialModerationStatus={vehiclesPreset.moderation}
+              onDataChanged={refreshOverview}
+            />
+          ) : view === "users" ? (
+            <AdminUsersPanel onDataChanged={refreshOverview} />
+          ) : (
+            <AdminAuditLogsPanel />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*                                 CSV export                                 */
+/* -------------------------------------------------------------------------- */
+
+function ExportButtons({
+  exporting,
+  range,
+  onExport,
+  size = "md",
+}: {
+  exporting: AdminExportType | null;
+  range: AnalyticsRange;
+  onExport: (type: AdminExportType) => void;
+  size?: "sm" | "md";
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {(Object.keys(EXPORT_LABELS) as AdminExportType[]).map((type) => (
+        <Button
+          key={type}
+          variant="outline"
+          size={size}
+          loading={exporting === type}
+          loadingText="正在导出…"
+          disabled={exporting !== null && exporting !== type}
+          title={`按${rangeLabel(range)}导出（UTF-8 BOM，已防公式注入）`}
+          onClick={() => onExport(type)}
+          className={size === "md" ? "h-10" : undefined}
+        >
+          <Download aria-hidden="true" />
+          {EXPORT_LABELS[type]}
+        </Button>
+      ))}
     </div>
   );
 }
@@ -806,7 +1040,54 @@ function FunnelBlock({ steps }: { steps: FunnelStepDto[] }) {
 
 /* ------------------------------ Anomaly table ----------------------------- */
 
-function AnomalyTable({ items }: { items: PendingAnomalyItemDto[] }) {
+function AnomalyTable({
+  items,
+  range,
+  exporting,
+  onExport,
+  onOpenQueue,
+  onResolved,
+}: {
+  items: PendingAnomalyItemDto[];
+  range: AnalyticsRange;
+  exporting: AdminExportType | null;
+  onExport: (type: AdminExportType) => void;
+  onOpenQueue: () => void;
+  onResolved: (message: string) => void;
+}) {
+  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
+  const [rowError, setRowError] = useState<{ id: string; message: string; conflict: boolean } | null>(null);
+
+  async function moderate(item: PendingAnomalyItemDto, action: "APPROVE" | "REJECT", actionReason?: string) {
+    setPendingId(item.id);
+    setRowError(null);
+    try {
+      await apiFetch(`/api/v1/admin/vehicles/${item.id}/moderate`, {
+        method: "POST",
+        body: { action, ...(actionReason ? { reason: actionReason } : {}) },
+      });
+      setRejectingId(null);
+      setReason("");
+      onResolved(
+        action === "APPROVE"
+          ? `「${item.title}」已通过审核并恢复上架展示，操作已写入审计日志。`
+          : `「${item.title}」已驳回，卖家将看到驳回原因，操作已写入审计日志。`,
+      );
+    } catch (err) {
+      const conflict = err instanceof ApiClientError && err.status === 409;
+      setRowError({
+        id: item.id,
+        message: err instanceof ApiClientError ? err.message : "审核操作失败，请稍后重试",
+        conflict,
+      });
+      if (conflict) onResolved("该车辆状态已被其他操作更新，已刷新为最新数据。");
+    } finally {
+      setPendingId(null);
+    }
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -820,19 +1101,15 @@ function AnomalyTable({ items }: { items: PendingAnomalyItemDto[] }) {
             </div>
             <CardDescription>
               挂牌价低于原价 {Math.round(PRICING_ANOMALY_LOW_RATIO * 100)}% 或高于{" "}
-              {Math.round(PRICING_ANOMALY_HIGH_RATIO * 100)}% 时自动标记，预览最新记录。
+              {Math.round(PRICING_ANOMALY_HIGH_RATIO * 100)}% 时自动标记；可直接通过上架或填写原因驳回。
             </CardDescription>
           </div>
-          <div className="flex items-center gap-2" title="Phase 4 开放：批量审核处理与安全 CSV 导出">
-            <span className="text-xs text-muted">Phase 4 开放</span>
-            <Button variant="outline" size="sm" disabled>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" size="sm" onClick={onOpenQueue}>
               <ClipboardList aria-hidden="true" />
-              待审核处理
+              完整审核队列
             </Button>
-            <Button variant="outline" size="sm" disabled>
-              <Download aria-hidden="true" />
-              导出 CSV
-            </Button>
+            <ExportButtons exporting={exporting} range={range} onExport={onExport} size="sm" />
           </div>
         </div>
       </CardHeader>
@@ -846,10 +1123,10 @@ function AnomalyTable({ items }: { items: PendingAnomalyItemDto[] }) {
           />
         ) : (
           <div className="overflow-x-auto border-t border-border">
-            <table className="w-full min-w-[880px] text-sm">
+            <table className="w-full min-w-[1080px] text-sm">
               <thead className="bg-canvas text-xs font-medium text-muted">
                 <tr className="h-10 text-left">
-                  <th scope="col" className="sticky left-0 bg-canvas px-3 pl-5 font-medium">
+                  <th scope="col" className="sticky left-0 z-10 bg-canvas px-3 pl-5 font-medium">
                     车辆
                   </th>
                   <th scope="col" className="px-3 font-medium">交割校区</th>
@@ -859,9 +1136,7 @@ function AnomalyTable({ items }: { items: PendingAnomalyItemDto[] }) {
                   <th scope="col" className="px-3 text-right font-medium">挂牌 / 原价</th>
                   <th scope="col" className="px-3 font-medium">异常原因</th>
                   <th scope="col" className="px-3 font-medium">发布时间</th>
-                  <th scope="col" className="px-3 pr-5 text-right font-medium">
-                    <span className="sr-only">操作</span>
-                  </th>
+                  <th scope="col" className="px-3 pr-5 text-right font-medium">操作</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -870,49 +1145,119 @@ function AnomalyTable({ items }: { items: PendingAnomalyItemDto[] }) {
                   const flagged =
                     ratio !== null &&
                     (ratio < PRICING_ANOMALY_LOW_RATIO || ratio > PRICING_ANOMALY_HIGH_RATIO);
+                  const busy = pendingId === item.id;
+                  const rejecting = rejectingId === item.id;
+                  const tooShort = reason.trim().length < 2;
+                  const err = rowError?.id === item.id ? rowError : null;
                   return (
-                    <tr key={item.id} className="group h-11 hover:bg-canvas">
-                      <td className="sticky left-0 max-w-64 bg-surface px-3 py-2 pl-5 group-hover:bg-canvas">
+                    <tr key={item.id} className="group h-11 align-top hover:bg-canvas">
+                      <td className="sticky left-0 z-10 max-w-64 bg-surface px-3 py-2 pl-5 group-hover:bg-canvas">
                         <p className="truncate font-medium text-ink">{item.title}</p>
                         <p className="truncate text-xs text-muted">
                           {item.brand} {item.model}
                         </p>
                       </td>
-                      <td className="px-3 whitespace-nowrap text-muted">
+                      <td className="px-3 py-2.5 whitespace-nowrap text-muted">
                         {CAMPUS_ZONE_LABELS[item.campusZone]}
                       </td>
-                      <td className="px-3 whitespace-nowrap text-ink">{item.sellerName}</td>
-                      <td className="px-3 text-right font-medium text-ink tabular-nums">
+                      <td className="px-3 py-2.5 whitespace-nowrap text-ink">{item.sellerName}</td>
+                      <td className="px-3 py-2.5 text-right font-medium text-ink tabular-nums">
                         {formatPrice(item.askingPrice)}
                       </td>
-                      <td className="px-3 text-right text-muted tabular-nums">
+                      <td className="px-3 py-2.5 text-right text-muted tabular-nums">
                         {formatPrice(item.originalPrice)}
                       </td>
                       <td
                         className={cn(
-                          "px-3 text-right tabular-nums",
+                          "px-3 py-2.5 text-right tabular-nums",
                           flagged ? "font-semibold text-danger" : "text-ink",
                         )}
                       >
                         {ratio !== null ? `${(ratio * 100).toFixed(0)}%` : "—"}
                       </td>
-                      <td className="max-w-56 px-3 text-xs leading-relaxed text-warning">
+                      <td className="max-w-56 px-3 py-2.5 text-xs leading-relaxed text-warning">
                         {item.anomalyReason ?? "定价偏离常规区间"}
                       </td>
-                      <td className="px-3 whitespace-nowrap text-xs text-muted tabular-nums">
+                      <td className="px-3 py-2.5 whitespace-nowrap text-xs text-muted tabular-nums">
                         {formatDateTimeShanghai(item.createdAt)}
                       </td>
-                      <td className="px-3 pr-5 text-right">
-                        <Link
-                          href={`/vehicles/${item.id}`}
-                          className={cn(
-                            "inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-muted transition-colors hover:bg-surface hover:text-brand",
-                            focusRingClass,
-                          )}
-                        >
-                          查看详情
-                          <ExternalLink aria-hidden="true" className="size-3.5" />
-                        </Link>
+                      <td className="px-3 py-2 pr-5 text-right">
+                        {rejecting ? (
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              if (!tooShort) void moderate(item, "REJECT", reason.trim());
+                            }}
+                            className="ml-auto flex w-64 flex-col gap-2 rounded-lg border border-danger/20 bg-danger/4 p-2.5 text-left"
+                          >
+                            <Input
+                              autoFocus
+                              value={reason}
+                              maxLength={200}
+                              onChange={(e) => setReason(e.target.value)}
+                              placeholder="驳回原因（必填，≥ 2 字）"
+                              aria-label={`驳回「${item.title}」的原因`}
+                              aria-invalid={reason.length > 0 && tooShort ? true : undefined}
+                              className="h-8 text-xs"
+                            />
+                            <div className="flex justify-end gap-1.5">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                disabled={busy}
+                                onClick={() => setRejectingId(null)}
+                              >
+                                取消
+                              </Button>
+                              <Button type="submit" size="sm" variant="danger" loading={busy} disabled={tooShort}>
+                                确认驳回
+                              </Button>
+                            </div>
+                          </form>
+                        ) : (
+                          <div className="flex items-center justify-end gap-1">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              loading={busy}
+                              disabled={pendingId !== null && !busy}
+                              onClick={() => void moderate(item, "APPROVE")}
+                            >
+                              <BadgeCheck aria-hidden="true" />
+                              通过上架
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              disabled={pendingId !== null}
+                              className="hover:text-danger"
+                              onClick={() => {
+                                setRejectingId(item.id);
+                                setReason("");
+                                setRowError(null);
+                              }}
+                            >
+                              驳回
+                            </Button>
+                            <Link
+                              href={`/vehicles/${item.id}`}
+                              className={cn(
+                                "inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-medium whitespace-nowrap text-muted transition-colors hover:bg-surface hover:text-brand",
+                                focusRingClass,
+                              )}
+                            >
+                              查看详情
+                              <ExternalLink aria-hidden="true" className="size-3.5" />
+                            </Link>
+                          </div>
+                        )}
+                        {err ? (
+                          <p role="alert" className="mt-1 text-right text-xs text-danger">
+                            {err.conflict ? "操作冲突（409）：" : ""}
+                            {err.message}
+                          </p>
+                        ) : null}
                       </td>
                     </tr>
                   );

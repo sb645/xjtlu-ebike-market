@@ -7,6 +7,7 @@ import {
   BadgeCheck,
   CalendarClock,
   CarFront,
+  ChartLine,
   CircleCheck,
   CircleX,
   Eye,
@@ -247,10 +248,16 @@ export function SellerWorkbenchClient({ workspace }: { workspace: SellerWorkspac
           <h1 className="text-2xl font-semibold text-ink">卖家工作台</h1>
           <p className="text-sm text-muted">处理买家预约、管理在售车辆；接受预约后才会向买家解锁你的联系方式。</p>
         </div>
-        <Link href="/seller/new" className={buttonVariants({ variant: "primary" })}>
-          <Plus aria-hidden="true" />
-          发布闲置电动车
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/seller/dashboard" className={buttonVariants({ variant: "outline" })}>
+            <ChartLine aria-hidden="true" />
+            经营数据看板
+          </Link>
+          <Link href="/seller/new" className={buttonVariants({ variant: "primary" })}>
+            <Plus aria-hidden="true" />
+            发布闲置电动车
+          </Link>
+        </div>
       </div>
 
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5" aria-label="车辆与预约概览">
