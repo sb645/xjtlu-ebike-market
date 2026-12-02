@@ -6,7 +6,7 @@ import { useMemo } from "react";
 import { CHART_PALETTE, EChartBox } from "@/components/charts/EChartBox";
 import { EmptyState } from "@/components/ui";
 import type { BrandBoxplotItemDto, CampusSupplyDemandItemDto } from "@/types/analytics";
-import { formatPrice } from "@/lib/utils";
+import { escapeHtml, formatPrice } from "@/lib/utils";
 
 /* -------------------------------------------------------------------------- */
 /*            Shared chart chrome (ui-design-spec §6.2 / §6.3 verbatim)        */
@@ -118,20 +118,28 @@ export function formatPercent(value: number | null, digits = 1): string {
   return `${value.toFixed(digits)}%`;
 }
 
+const SAFE_CSS_COLOR_RE =
+  /^(?:#[0-9a-fA-F]{3,8}|rgba?\(\s*\d{1,3}(?:\s*,\s*\d{1,3}){2}(?:\s*,\s*(?:0|1|0?\.\d+|1\.0+))?\s*\))$/;
+
+function safeCssColor(color: string): string {
+  const trimmed = color.trim();
+  return SAFE_CSS_COLOR_RE.test(trimmed) ? trimmed : "#4e5370";
+}
+
 /** One tooltip row: coloured dot, label, right-aligned tabular value. */
 export function tooltipRow(color: string, label: string, value: string): string {
   return `<div style="display:flex;align-items:center;gap:8px;min-width:168px;line-height:20px">
-<span style="display:inline-block;width:8px;height:8px;border-radius:999px;background:${color}"></span>
-<span style="color:#4e5370">${label}</span>
-<span style="margin-left:auto;font-weight:600;color:#090d2e">${value}</span></div>`;
+<span style="display:inline-block;width:8px;height:8px;border-radius:999px;background:${safeCssColor(color)}"></span>
+<span style="color:#4e5370">${escapeHtml(label)}</span>
+<span style="margin-left:auto;font-weight:600;color:#090d2e">${escapeHtml(value)}</span></div>`;
 }
 
 export function tooltipTitle(text: string): string {
-  return `<div style="font-weight:600;color:#010544;margin-bottom:6px">${text}</div>`;
+  return `<div style="font-weight:600;color:#010544;margin-bottom:6px">${escapeHtml(text)}</div>`;
 }
 
 export function tooltipFootnote(text: string): string {
-  return `<div style="margin-top:8px;padding-top:6px;border-top:1px dashed #e4e2f0;color:#4e5370;font-size:11px">${text}</div>`;
+  return `<div style="margin-top:8px;padding-top:6px;border-top:1px dashed #e4e2f0;color:#4e5370;font-size:11px">${escapeHtml(text)}</div>`;
 }
 
 /* -------------------------------------------------------------------------- */

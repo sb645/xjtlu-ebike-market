@@ -9,7 +9,7 @@ import {
   useTransform,
 } from "framer-motion";
 import { Bike, ChevronLeft, ChevronRight, ZoomIn } from "lucide-react";
-import { useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { EASE_OUT_EXPO } from "@/components/motion/MotionPrimitives";
 import { focusRingClass } from "@/components/ui";
 import { cn } from "@/lib/utils";
@@ -25,6 +25,8 @@ const MAGNIFICATION = 2.8;
 const GAP = 32;
 /** Breathing room kept between the zoom pane and the viewport's right edge. */
 const EDGE = 16;
+/** Total horizontal/vertical border thickness (`border-2` on both sides with `content-box`). */
+const PANE_BORDER_TOTAL = 4;
 const LENS_SPRING = { stiffness: 700, damping: 50, mass: 0.35 } as const;
 
 interface ZoomGeometry {
@@ -44,12 +46,13 @@ const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min)
  * then derive the lens from the pane so the on-screen ratio is exactly
  * `MAGNIFICATION` no matter how wide the stage renders.
  */
-function measureZoom(stage: HTMLElement, rect: DOMRect): ZoomGeometry {
+function measureZoom(stage: HTMLElement, rect: DOMRect): ZoomGeometry | null {
   // Inner (padding-box) size: the photo and lens are positioned inside the 1px border.
   const stageW = stage.clientWidth;
   const stageH = stage.clientHeight;
-  const availableRight = Math.max(360, window.innerWidth - (rect.right + GAP) - EDGE);
-  const previewW = Math.min(540, Math.max(400, availableRight));
+  const roomRight = window.innerWidth - (rect.right + GAP) - EDGE - PANE_BORDER_TOTAL;
+  if (roomRight < 240) return null;
+  const previewW = Math.min(540, Math.floor(roomRight));
   const previewH = Math.min(Math.round(stageH), Math.max(460, Math.round(previewW * 1.05)));
   const lensW = Math.min(stageW * 0.65, previewW / MAGNIFICATION);
   const lensH = Math.min(stageH * 0.65, previewH / MAGNIFICATION);
@@ -100,6 +103,17 @@ export function VehicleGallery({ images, title }: VehicleGalleryProps) {
   const shiftY = useTransform(lensY, (v) => v * MAGNIFICATION);
   const zoomTransform = useMotionTemplate`translate3d(-${shiftX}px, -${shiftY}px, 0)`;
 
+  useEffect(() => {
+    if (!zooming) return;
+    const dismiss = () => setZooming(false);
+    window.addEventListener("scroll", dismiss, { passive: true, capture: true });
+    window.addEventListener("resize", dismiss, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", dismiss, true);
+      window.removeEventListener("resize", dismiss);
+    };
+  }, [zooming]);
+
   if (count === 0) {
     return (
       <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-3xl border border-dashed border-iris/25 bg-[radial-gradient(circle_at_30%_20%,rgba(206,87,193,0.12),transparent_55%),linear-gradient(160deg,#f1effa,#e8e6f5)] text-muted">
@@ -110,7 +124,10 @@ export function VehicleGallery({ images, title }: VehicleGalleryProps) {
   }
 
   const safeIndex = Math.min(index, count - 1);
-  const go = (next: number) => setIndex(((next % count) + count) % count);
+  const go = (next: number) => {
+    setZooming(false);
+    setIndex(((next % count) + count) % count);
+  };
 
   function handleStagePointer(event: PointerEvent<HTMLDivElement>) {
     const onControl = (event.target as HTMLElement).closest("button") !== null;
@@ -126,6 +143,10 @@ export function VehicleGallery({ images, title }: VehicleGalleryProps) {
     const rect = stage.getBoundingClientRect();
     if (stage.clientWidth === 0 || stage.clientHeight === 0) return;
     const next = measureZoom(stage, rect);
+    if (!next) {
+      if (zooming) setZooming(false);
+      return;
+    }
     if (!sameGeometry(geom, next)) setGeom(next);
     const { stageW, stageH, lensW, lensH } = next;
     const pointerX = event.clientX - rect.left - stage.clientLeft;

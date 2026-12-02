@@ -214,6 +214,7 @@ export function VehicleForm({ mode, initial, defaultCampusZone = "WENXING" }: Ve
   const router = useRouter();
   const formId = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const uploadingRef = useRef(false);
 
   const [form, setForm] = useState<FormState>(() => initialState(initial, defaultCampusZone));
   const [landmarkGroupZone, setLandmarkGroupZone] = useState<CampusZone>(() => {
@@ -311,6 +312,7 @@ export function VehicleForm({ mode, initial, defaultCampusZone = "WENXING" }: Ve
   /* ------------------------------ Image upload ----------------------------- */
 
   async function handleFiles(fileList: FileList | File[]) {
+    if (uploadingRef.current || upload) return;
     const files = Array.from(fileList).filter((f) => f.type.startsWith("image/"));
     if (files.length === 0) return;
     const slots = MAX_IMAGES - images.length;
@@ -323,34 +325,38 @@ export function VehicleForm({ mode, initial, defaultCampusZone = "WENXING" }: Ve
       errors.push(`最多上传 ${MAX_IMAGES} 张照片，已忽略多余的 ${files.length - slots} 张`);
     }
     const queue = files.slice(0, slots);
-
-    for (let i = 0; i < queue.length; i++) {
-      const file = queue[i];
-      try {
-        setUpload({ current: i + 1, total: queue.length, stage: "compress", name: file.name });
-        const compressed = await compressImageToJpeg(file);
-        setUpload({ current: i + 1, total: queue.length, stage: "upload", name: file.name });
-        const formData = new FormData();
-        formData.append("file", compressed);
-        const uploaded = await apiFetch<UploadedImageDto>("/api/v1/uploads", {
-          method: "POST",
-          body: formData,
-        });
-        setImages((prev) => (prev.length >= MAX_IMAGES ? prev : [...prev, uploaded.url]));
-        setFieldErrors((prev) => {
-          if (!prev.images) return prev;
-          const next = { ...prev };
-          delete next.images;
-          return next;
-        });
-      } catch (err) {
-        const reason =
-          err instanceof ApiClientError || err instanceof Error ? err.message : "上传失败";
-        errors.push(`${file.name}：${reason}`);
+    uploadingRef.current = true;
+    try {
+      for (let i = 0; i < queue.length; i++) {
+        const file = queue[i];
+        try {
+          setUpload({ current: i + 1, total: queue.length, stage: "compress", name: file.name });
+          const compressed = await compressImageToJpeg(file);
+          setUpload({ current: i + 1, total: queue.length, stage: "upload", name: file.name });
+          const formData = new FormData();
+          formData.append("file", compressed);
+          const uploaded = await apiFetch<UploadedImageDto>("/api/v1/uploads", {
+            method: "POST",
+            body: formData,
+          });
+          setImages((prev) => (prev.length >= MAX_IMAGES ? prev : [...prev, uploaded.url]));
+          setFieldErrors((prev) => {
+            if (!prev.images) return prev;
+            const next = { ...prev };
+            delete next.images;
+            return next;
+          });
+        } catch (err) {
+          const reason =
+            err instanceof ApiClientError || err instanceof Error ? err.message : "上传失败";
+          errors.push(`${file.name}：${reason}`);
+        }
       }
+      setUploadErrors(errors);
+    } finally {
+      uploadingRef.current = false;
+      setUpload(null);
     }
-    setUpload(null);
-    setUploadErrors(errors);
   }
 
   function onFileInput(event: ChangeEvent<HTMLInputElement>) {
@@ -386,6 +392,7 @@ export function VehicleForm({ mode, initial, defaultCampusZone = "WENXING" }: Ve
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting || upload || uploadingRef.current) return;
     setBannerError(null);
 
     const payload = {
@@ -554,6 +561,7 @@ export function VehicleForm({ mode, initial, defaultCampusZone = "WENXING" }: Ve
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 multiple
+                disabled={Boolean(upload) || images.length >= MAX_IMAGES}
                 className="sr-only"
                 tabIndex={-1}
                 aria-invalid={fieldErrors.images ? true : undefined}

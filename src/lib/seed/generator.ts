@@ -86,7 +86,7 @@ const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 const SHANGHAI_OFFSET_MS = 8 * HOUR_MS;
-const ACCEPT_WINDOW_HOURS = 72;
+const ACCEPT_WINDOW_HOURS = 48;
 
 /** Supply seasonality (month index 0–11, Asia/Shanghai): graduation & term-end peaks. */
 const SUPPLY_SEASONALITY = [1.25, 0.6, 0.8, 0.9, 1.4, 2.0, 1.2, 0.9, 1.0, 0.9, 0.9, 1.15];
@@ -379,6 +379,7 @@ export function generateSeedDataset(options: GenerateSeedOptions = {}): SeedData
     };
   });
   const profileById = new Map<string, SeedAccountProfile>(SEED_ACCOUNTS.map((p) => [p.id, p]));
+  const userCreatedMs = new Map<string, number>(users.map((u) => [u.id, u.createdAt.getTime()]));
   const sellers = SEED_ACCOUNTS.filter((p) => p.isSeller && !p.banned);
   const buyerCandidates = SEED_ACCOUNTS.filter((p) => p.canBuy && !p.isAdmin && !p.banned);
   const admin = SEED_ACCOUNTS.find((p) => p.isAdmin);
@@ -644,8 +645,16 @@ export function generateSeedDataset(options: GenerateSeedOptions = {}): SeedData
   }
   const soldSet = new Set(saleCandidates);
 
-  const eligibleBuyersFor = (sellerId: string, exclude: readonly string[] = []): SeedAccountProfile[] =>
-    buyerCandidates.filter((b) => b.id !== sellerId && !exclude.includes(b.id));
+  const eligibleBuyersFor = (
+    sellerId: string,
+    exclude: readonly string[] = [],
+    atMs?: number,
+  ): SeedAccountProfile[] => {
+    const base = buyerCandidates.filter((b) => b.id !== sellerId && !exclude.includes(b.id));
+    if (atMs === undefined) return base;
+    const existing = base.filter((b) => (userCreatedMs.get(b.id) ?? 0) <= atMs);
+    return existing.length > 0 ? existing : base;
+  };
   const buyerWeight = (b: SeedAccountProfile): number =>
     b.demo === "buyer" ? 2.2 : b.isSeller ? 0.45 : 1;
 
@@ -661,11 +670,14 @@ export function generateSeedDataset(options: GenerateSeedOptions = {}): SeedData
   for (const d of saleCandidates) {
     const soldAtMs = (d.soldAt as Date).getTime();
     const windowMs = soldAtMs - d.vehicle.createdAt.getTime();
-    const leadMs = Math.max(2 * HOUR_MS, Math.min(rng.nextInt(18, 70) * HOUR_MS, windowMs * 0.7));
+    const leadMs = Math.max(2 * HOUR_MS, Math.min(rng.nextInt(14, 44) * HOUR_MS, windowMs * 0.7));
     const createdAtMs = soldAtMs - leadMs;
     const acceptedAtMs = createdAtMs + leadMs * rng.nextRange(0.15, 0.4);
     const scheduledAtMs = acceptedAtMs + (soldAtMs - acceptedAtMs) * rng.nextRange(0.6, 0.9);
-    const buyer = rng.weightedPick(eligibleBuyersFor(d.vehicle.sellerId), buyerWeight);
+    const buyer = rng.weightedPick(
+      eligibleBuyersFor(d.vehicle.sellerId, [], d.vehicle.createdAt.getTime()),
+      buyerWeight,
+    );
     reservationSpecs.push({
       draft: d,
       buyerId: buyer.id,
@@ -692,7 +704,7 @@ export function generateSeedDataset(options: GenerateSeedOptions = {}): SeedData
     const startMs = host.draft.vehicle.createdAt.getTime() + HOUR_MS;
     const createdAtMs = rng.nextRange(startMs, acceptedAtMs - HOUR_MS);
     const buyer = rng.weightedPick(
-      eligibleBuyersFor(host.draft.vehicle.sellerId, [host.buyerId]),
+      eligibleBuyersFor(host.draft.vehicle.sellerId, [host.buyerId], host.draft.vehicle.createdAt.getTime()),
       buyerWeight,
     );
     reservationSpecs.push({
@@ -727,7 +739,10 @@ export function generateSeedDataset(options: GenerateSeedOptions = {}): SeedData
     usedForReservations.add(d);
     acceptedDrafts.push({
       draft: d,
-      buyerId: rng.weightedPick(eligibleBuyersFor(d.vehicle.sellerId, [demoBuyer.id]), buyerWeight).id,
+      buyerId: rng.weightedPick(
+        eligibleBuyersFor(d.vehicle.sellerId, [demoBuyer.id], d.vehicle.createdAt.getTime()),
+        buyerWeight,
+      ).id,
     });
   }
   for (const { draft, buyerId } of acceptedDrafts) {
@@ -774,7 +789,10 @@ export function generateSeedDataset(options: GenerateSeedOptions = {}): SeedData
     usedForReservations.add(d);
     pendingPlan.push({
       draft: d,
-      buyerId: rng.weightedPick(eligibleBuyersFor(d.vehicle.sellerId, [demoBuyer.id]), buyerWeight).id,
+      buyerId: rng.weightedPick(
+        eligibleBuyersFor(d.vehicle.sellerId, [demoBuyer.id], d.vehicle.createdAt.getTime()),
+        buyerWeight,
+      ).id,
     });
   }
   for (const { draft, buyerId } of pendingPlan) {
@@ -810,7 +828,10 @@ export function generateSeedDataset(options: GenerateSeedOptions = {}): SeedData
     const expiresAtMs = (acceptedAtMs ?? createdAtMs) + ACCEPT_WINDOW_HOURS * HOUR_MS;
     const updatedAtMs =
       status === "EXPIRED" ? expiresAtMs : (acceptedAtMs ?? createdAtMs) + rng.nextInt(1, 30) * HOUR_MS;
-    const buyer = rng.weightedPick(eligibleBuyersFor(draft.vehicle.sellerId), buyerWeight);
+    const buyer = rng.weightedPick(
+      eligibleBuyersFor(draft.vehicle.sellerId, [], draft.vehicle.createdAt.getTime()),
+      buyerWeight,
+    );
     usedForReservations.add(draft);
     reservationSpecs.push({
       draft,
@@ -961,7 +982,9 @@ export function generateSeedDataset(options: GenerateSeedOptions = {}): SeedData
       const viewedAt = at(Math.min(tMs, nowMs - MINUTE_MS));
 
       const seen = seenUsers.get(d.vehicle.id) ?? new Set<string>();
-      const unseen = loggedPool.filter((u) => !seen.has(u.id));
+      const unseen = loggedPool.filter(
+        (u) => !seen.has(u.id) && (userCreatedMs.get(u.id) ?? 0) <= viewedAt.getTime(),
+      );
       if (unseen.length > 0 && rng.chance(0.4)) {
         const user = rng.weightedPick(unseen, buyerWeight);
         pushEvent({

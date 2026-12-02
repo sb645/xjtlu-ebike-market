@@ -233,3 +233,16 @@
     display: none;
   }
 }
+
+/* Independently scrolling sticky sidebar (e.g. vehicle detail booking rail).
+   Thin, low-contrast scrollbar that only tints on hover. */
+@utility scroll-rail {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  scrollbar-gutter: stable;
+
+  &:hover,
+  &:focus-within {
+    scrollbar-color: color-mix(in oklab, var(--color-iris) 35%, transparent) transparent;
+  }
+}

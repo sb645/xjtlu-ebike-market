@@ -32,7 +32,7 @@
 2. **并发安全单一预约状态机与联系方式条件脱敏**
    - 将看车预约与线下下单合并为单一 `Reservation` 实体，彻底消除双状态同步风险。
    - 卖家点击「接受预约并锁车」时，在 PostgreSQL 事务内先执行过期记录写前清理，再通过条件 `UPDATE Vehicle ... WHERE status = 'AVAILABLE'` 配合迁移 SQL 中的**部分唯一索引**（`CREATE UNIQUE INDEX "Reservation_one_accepted_per_vehicle" ON "Reservation" ("vehicleId") WHERE status = 'ACCEPTED'`），确保并发抢单下**至多 1 条预约成功锁定**，其余竞品请求自动标记 `REJECTED` 或返回 `409 Conflict`。
-   - **联系方式零泄漏**：卖家微信号与手机号绝不随公开车辆详情 SSR HTML 下发；仅在预约处于 `ACCEPTED` 且未超 48 小时有效期时对买卖双方双向解锁，确认成交（`COMPLETED`）或超时/取消后自动收回。
+   - **姓名与联系方式双层脱敏**：默认列表与详情页面对交易双方仅展示脱敏姓名（如 `陈**`、`周**（教职工）`）并完全隔离微信号与手机号；仅在预约处于 `ACCEPTED` 且未超 48 小时有效期时对双方解锁真实姓名与校内联系方式，确认成交（`COMPLETED`）或超时/取消后自动收回重新脱敏。
 
 3. **0 成本双层图片与纯 JS 去 EXIF/GPS 隐私清洗**
    - 预置 16 张校园实拍风格压缩静态种子图（`public/seed-images/`），零外部对象存储费用。
@@ -45,7 +45,7 @@
 
 5. **XJTLU 官方视觉标识与高质感交互动效**
    - 集成西浦官方矢量校徽、中英文校名与建校二十周年（2006–2026）徽标（`public/brand/`），以午夜蓝 `#010544` × 兰花紫 `#CE57C1` 重塑全站视觉与深色 Bento 英雄区、分屏认证页及磨砂导航。
-   - 基于 `framer-motion` 封装聚光卡片（`SpotlightCard`）、流光边框（`BorderBeam`）、弹性滑块导航（`SlidingTabPill`）与数字滚动计数（`AnimatedNumber`），并统一遵循系统 `prefers-reduced-motion` 无障碍偏好。
+   - 基于 `framer-motion` 封装 **3D 倾斜聚光卡片（`TiltSpotlightCard`）**、流光边框（`BorderBeam`）、弹性滑块导航（`SlidingTabPill`）与数字滚动计数（`AnimatedNumber`）；详情页集成 **2.8× 真实光学悬停放大镜（`VehicleGallery`）** 与 **240° 价格定位表盘（`PricePositionChart`）**，并统一遵循系统 `prefers-reduced-motion` 无障碍偏好。
 
 ---
 
@@ -197,7 +197,7 @@ erDiagram
    ```bash
    cp .env.example .env
    ```
-3. 执行数据库迁移与确定性演示种子填充（生成 14 位师生/管理员、90 辆电动车、63 条预约含 45 笔历史成交、118 条收藏、1,350 条埋点事件、109 条审计日志）：
+3. 执行数据库迁移与确定性演示种子填充（生成 60 位师生/管理员含 2 个封禁治理样本、360 辆电动车含 12 条待核查异常预警、260 条预约含 185 笔历史成交、500 条收藏、6,140 条埋点事件、439 条审计日志）：
    ```bash
    npx prisma migrate deploy
    npm run db:seed
@@ -234,7 +234,7 @@ erDiagram
 | :--- | :--- | :--- |
 | `npm run lint` | Next.js + TypeScript ESLint 全仓规则检查 | **0 errors** |
 | `npm run typecheck` | TypeScript `tsc --noEmit` 全项目类型检查 | **通过** |
-| `npm test` | 10 个单元测试文件 + 2 个真实 PostgreSQL 集成测试文件（含 5 路 `Promise.all` 并发抢接锁车仅 1 成功其余 `409`、EXIF/GPS 剥离入库回读、手算卖家与管理员实时看板准确性、封禁即时吊销会话与防公式注入 CSV） | **12 个测试文件 / 125 项测试全部通过（0 跳过）** |
+| `npm test` | 12 个单元测试文件 + 2 个真实 PostgreSQL 集成测试文件（含姓名白名单脱敏边界、图表 Tooltip HTML 转义防 XSS、5 路 `Promise.all` 并发抢接锁车仅 1 成功其余 `409`、EXIF/GPS 剥离入库回读、手算卖家与管理员实时看板准确性、封禁即时吊销会话与防公式注入 CSV） | **14 个测试文件 / 133 项测试全部通过（0 跳过）** |
 | `npm run build` | `prisma generate && next build` 全站路由生产构建 | **通过** |
 | `npm run test:e2e` | Playwright Chromium 真实浏览器四条黄金路径 E2E（筛选/响应式、上传发布到成交与联系方式锁闭链路、大盘 ECharts 与 BOM CSV 下载、视角边界一键切换） | **4 / 4 全部通过** |
 

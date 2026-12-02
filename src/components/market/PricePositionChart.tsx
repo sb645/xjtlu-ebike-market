@@ -112,9 +112,9 @@ const TONE_STYLES: Record<
 
 function toVerdict(askingPrice: number, median: number): Verdict {
   const diff = askingPrice - median;
-  const diffPct = median > 0 ? (diff / median) * 100 : 0;
+  const diffPct = median > 0 ? Math.round((diff / median) * 100) : 0;
   const diffAbs = formatPrice(Math.abs(diff));
-  const absPct = Math.max(1, Math.round(Math.abs(diffPct)));
+  const absPct = Math.max(1, Math.abs(diffPct));
   if (diffPct <= DEAL_THRESHOLD_PCT) {
     return {
       tone: "deal",

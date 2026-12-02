@@ -213,6 +213,7 @@ describe("generateSeedDataset — business invariants", () => {
       const v = vehicleById.get(r.vehicleId);
       if (!v) throw new Error("missing vehicle");
       expect(r.createdAt.getTime()).toBeGreaterThan(v.createdAt.getTime());
+      expect(r.expiresAt.getTime() - (r.acceptedAt ?? r.createdAt).getTime()).toBe(48 * 3_600_000);
       if (r.acceptedAt) expect(r.acceptedAt.getTime()).toBeGreaterThanOrEqual(r.createdAt.getTime());
       if (r.status === "COMPLETED") {
         expect(r.agreedPrice).not.toBeNull();
@@ -293,10 +294,27 @@ describe("generateSeedDataset — business invariants", () => {
   });
 
   it("references only existing users / vehicles across all relations", () => {
-    for (const v of dataset.vehicles) expect(userById.get(v.sellerId)?.isSeller).toBe(true);
+    for (const v of dataset.vehicles) {
+      const seller = userById.get(v.sellerId);
+      expect(seller?.isSeller).toBe(true);
+      expect(v.createdAt.getTime()).toBeGreaterThanOrEqual(seller?.createdAt.getTime() ?? Infinity);
+    }
+    for (const r of dataset.reservations) {
+      const buyer = userById.get(r.buyerId);
+      expect(buyer).toBeDefined();
+      expect(r.createdAt.getTime()).toBeGreaterThanOrEqual(buyer?.createdAt.getTime() ?? Infinity);
+    }
     for (const f of dataset.favorites) {
-      expect(userById.has(f.userId)).toBe(true);
+      const user = userById.get(f.userId);
+      expect(user).toBeDefined();
       expect(vehicleById.has(f.vehicleId)).toBe(true);
+      expect(f.createdAt.getTime()).toBeGreaterThanOrEqual(user?.createdAt.getTime() ?? Infinity);
+    }
+    for (const e of dataset.analyticsEvents) {
+      if (!e.userId) continue;
+      const user = userById.get(e.userId);
+      expect(user).toBeDefined();
+      expect(e.createdAt.getTime()).toBeGreaterThanOrEqual(user?.createdAt.getTime() ?? Infinity);
     }
     for (const a of dataset.auditLogs) {
       if (a.actorId) expect(userById.has(a.actorId)).toBe(true);

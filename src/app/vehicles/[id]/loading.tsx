@@ -31,7 +31,7 @@ export default function VehicleDetailLoading() {
         </div>
 
         {/* Sticky price / action sidebar */}
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start lg:-mx-3 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto lg:overscroll-y-contain lg:px-3 lg:py-1 lg:*:shrink-0 scroll-rail">
           <Card>
             <CardHeader className="gap-3 pb-4">
               <div className="flex flex-wrap items-center gap-2">

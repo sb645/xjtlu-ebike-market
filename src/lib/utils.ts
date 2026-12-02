@@ -8,6 +8,18 @@ export function cn(...inputs: ClassValue[]): string {
 
 const DEFAULT_MASK = "**";
 const ALLOWED_ROLE_TAGS = new Set(["教职工", "本科生", "硕士生", "博士生", "校友", "学生"]);
+const HTML_ESCAPE_MAP: Record<string, string> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
+};
+
+/** Escape untrusted text before interpolating into HTML strings (e.g. chart tooltips). */
+export function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (ch) => HTML_ESCAPE_MAP[ch] ?? ch);
+}
 
 /**
  * Mask a user's real display name for public / pre-unlock views while keeping

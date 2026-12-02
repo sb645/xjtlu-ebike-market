@@ -107,8 +107,8 @@ export default async function VehicleDetailPage({
           <VehicleGallery images={detail.images} title={detail.title} />
         </div>
 
-        {/* Sticky summary + seller */}
-        <aside className="relative z-10 flex flex-col gap-4 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
+        {/* Sticky summary + seller — scrolls independently of the main column on lg+ */}
+        <aside className="relative z-10 flex flex-col gap-4 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start lg:-mx-3 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto lg:overscroll-y-contain lg:px-3 lg:py-1 lg:*:shrink-0 scroll-rail">
           <Card className="relative overflow-hidden">
             <div aria-hidden="true" className="xj-hairline h-0.5 w-full" />
             <CardHeader className="gap-3 pt-5 pb-4">

@@ -466,6 +466,11 @@ export function AdminVehiclesPanel({ initialModerationStatus = "ALL", onDataChan
         body: { action, ...(actionReason ? { reason: actionReason } : {}) },
       });
       list.patchItem(row.id, next);
+      if ((moderationStatus !== "ALL" || status !== "ALL") && items.length === 1 && page > 1) {
+        setPage((p) => Math.max(1, p - 1));
+      } else {
+        setReloadToken((t) => t + 1);
+      }
       setEditing(null);
       setReason("");
       const verb = action === "APPROVE" ? "已通过并恢复展示" : action === "REJECT" ? "已驳回" : "已强制下架";
@@ -783,6 +788,11 @@ export function AdminUsersPanel({ onDataChanged }: AdminUsersPanelProps) {
         body: { status: next, ...(actionReason ? { reason: actionReason } : {}) },
       });
       list.patchItem(row.id, updated);
+      if (status !== "ALL" && items.length === 1 && page > 1) {
+        setPage((p) => Math.max(1, p - 1));
+      } else {
+        setReloadToken((t) => t + 1);
+      }
       setBanningId(null);
       setReason("");
       setFeedback({
