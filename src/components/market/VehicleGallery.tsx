@@ -19,41 +19,86 @@ export interface VehicleGalleryProps {
   title: string;
 }
 
-/** Magnification of the hover zoom viewport. */
-const ZOOM = 2.5;
-/** Half the lens size as a fraction of the stage (lens = 1 / ZOOM = 40%). */
-const HALF = 1 / ZOOM / 2;
+/** True on-screen magnification: 1 stage px → 2.8 preview px on both axes. */
+const MAGNIFICATION = 2.8;
+/** Distance between the stage and the floating zoom pane (matches `lg:gap-8`). */
+const GAP = 32;
+/** Breathing room kept between the zoom pane and the viewport's right edge. */
+const EDGE = 16;
 const LENS_SPRING = { stiffness: 700, damping: 50, mass: 0.35 } as const;
 
-const clampCenter = (v: number) => Math.min(Math.max(v, HALF), 1 - HALF);
+interface ZoomGeometry {
+  stageW: number;
+  stageH: number;
+  lensW: number;
+  lensH: number;
+  /** Zoom pane size; always exactly `lens × MAGNIFICATION`. */
+  paneW: number;
+  paneH: number;
+}
+
+const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max);
+
+/**
+ * Size the zoom pane from the room actually left to the right of the stage,
+ * then derive the lens from the pane so the on-screen ratio is exactly
+ * `MAGNIFICATION` no matter how wide the stage renders.
+ */
+function measureZoom(stage: HTMLElement, rect: DOMRect): ZoomGeometry {
+  // Inner (padding-box) size: the photo and lens are positioned inside the 1px border.
+  const stageW = stage.clientWidth;
+  const stageH = stage.clientHeight;
+  const availableRight = Math.max(360, window.innerWidth - (rect.right + GAP) - EDGE);
+  const previewW = Math.min(540, Math.max(400, availableRight));
+  const previewH = Math.min(Math.round(stageH), Math.max(460, Math.round(previewW * 1.05)));
+  const lensW = Math.min(stageW * 0.65, previewW / MAGNIFICATION);
+  const lensH = Math.min(stageH * 0.65, previewH / MAGNIFICATION);
+  return {
+    stageW,
+    stageH,
+    lensW,
+    lensH,
+    paneW: Math.round(lensW * MAGNIFICATION),
+    paneH: Math.round(lensH * MAGNIFICATION),
+  };
+}
+
+const sameGeometry = (a: ZoomGeometry | null, b: ZoomGeometry) =>
+  a !== null &&
+  a.stageW === b.stageW &&
+  a.stageH === b.stageH &&
+  a.paneW === b.paneW &&
+  a.paneH === b.paneH;
 
 /**
  * Detail-page gallery: 4:3 stage + thumbnail strip. ←/→ (and Home/End) switch
  * photos while the stage or any thumbnail has focus; clicks work everywhere.
  * Photos crossfade (no crossfade on first paint, so the LCP image is instant).
  *
- * Desktop (`lg+`, mouse only) adds a Taobao-style dual-pane magnifier: a 40%
- * frosted lens follows the cursor over the stage while a 2.5× viewport pops out
- * to the right (over the sticky sidebar). The viewport image is `ZOOM × 100%`
- * of the box, so translating it by `(cx − HALF) × 100%` of its own size lands
- * the lens's top-left corner exactly at the viewport's top-left corner.
- * Hovering the prev/next buttons or leaving the stage pauses the zoom.
+ * Desktop (`lg+`, mouse only) adds a Taobao-style dual-pane magnifier. The
+ * zoom pane is sized from the live room to the right of the stage (≤ 540px,
+ * never overflowing the viewport) and the lens is `pane / MAGNIFICATION`, so
+ * the pane shows the lens region at a true 2.8× on screen. The pane image is
+ * the stage size × 2.8 (same aspect, so `object-cover` crops identically) and
+ * is shifted by `lens top-left × 2.8`, landing the lens's top-left corner on
+ * the pane's top-left corner pixel-for-pixel. The lens stays crystal clear;
+ * the rest of the stage dims like a spotlight. Hovering the prev/next buttons
+ * or leaving the stage pauses the zoom.
  */
 export function VehicleGallery({ images, title }: VehicleGalleryProps) {
   const [index, setIndex] = useState(0);
   const [zooming, setZooming] = useState(false);
+  const [geom, setGeom] = useState<ZoomGeometry | null>(null);
   const count = images.length;
 
-  // Lens centre in [HALF, 1 − HALF]; springs keep the lens and the zoom pane in lockstep.
-  const rawX = useMotionValue(0.5);
-  const rawY = useMotionValue(0.5);
-  const cx = useSpring(rawX, LENS_SPRING);
-  const cy = useSpring(rawY, LENS_SPRING);
-  const lensLeft = useTransform(cx, (v) => `${(v - HALF) * 100}%`);
-  const lensTop = useTransform(cy, (v) => `${(v - HALF) * 100}%`);
-  const shiftX = useTransform(cx, (v) => (v - HALF) * 100);
-  const shiftY = useTransform(cy, (v) => (v - HALF) * 100);
-  const zoomTransform = useMotionTemplate`translate3d(-${shiftX}%, -${shiftY}%, 0)`;
+  // Lens top-left in stage px; springs keep the lens and the zoom pane in lockstep.
+  const rawX = useMotionValue(0);
+  const rawY = useMotionValue(0);
+  const lensX = useSpring(rawX, LENS_SPRING);
+  const lensY = useSpring(rawY, LENS_SPRING);
+  const shiftX = useTransform(lensX, (v) => v * MAGNIFICATION);
+  const shiftY = useTransform(lensY, (v) => v * MAGNIFICATION);
+  const zoomTransform = useMotionTemplate`translate3d(-${shiftX}px, -${shiftY}px, 0)`;
 
   if (count === 0) {
     return (
@@ -77,14 +122,20 @@ export function VehicleGallery({ images, title }: VehicleGalleryProps) {
       if (zooming) setZooming(false);
       return;
     }
-    const rect = event.currentTarget.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return;
-    const nextX = clampCenter((event.clientX - rect.left) / rect.width);
-    const nextY = clampCenter((event.clientY - rect.top) / rect.height);
+    const stage = event.currentTarget;
+    const rect = stage.getBoundingClientRect();
+    if (stage.clientWidth === 0 || stage.clientHeight === 0) return;
+    const next = measureZoom(stage, rect);
+    if (!sameGeometry(geom, next)) setGeom(next);
+    const { stageW, stageH, lensW, lensH } = next;
+    const pointerX = event.clientX - rect.left - stage.clientLeft;
+    const pointerY = event.clientY - rect.top - stage.clientTop;
+    const nextX = clamp(pointerX - lensW / 2, 0, Math.max(0, stageW - lensW));
+    const nextY = clamp(pointerY - lensH / 2, 0, Math.max(0, stageH - lensH));
     if (!zooming) {
       // Appear under the cursor instead of sweeping in from the last position.
-      cx.jump(nextX);
-      cy.jump(nextY);
+      lensX.jump(nextX);
+      lensY.jump(nextY);
       setZooming(true);
     }
     rawX.set(nextX);
@@ -147,12 +198,12 @@ export function VehicleGallery({ images, title }: VehicleGalleryProps) {
           />
 
           <AnimatePresence>
-            {zooming ? (
+            {zooming && geom ? (
               <motion.div
                 key="lens"
                 aria-hidden="true"
-                className="pointer-events-none absolute z-[5] h-[40%] w-[40%] rounded-xl border border-white/85 bg-white/20 shadow-[0_0_0_1px_rgba(206,87,193,0.45),0_10px_30px_-10px_rgba(1,5,68,0.55),inset_0_0_0_1px_rgba(255,255,255,0.25)] backdrop-blur-[1px]"
-                style={{ left: lensLeft, top: lensTop }}
+                className="pointer-events-none absolute top-0 left-0 z-[5] rounded-xl border-[1.5px] border-white/95 bg-transparent shadow-[0_0_0_9999px_rgba(1,5,68,0.28),0_0_0_1px_rgba(206,87,193,0.55),0_0_22px_2px_rgba(206,87,193,0.35)]"
+                style={{ x: lensX, y: lensY, width: geom.lensW, height: geom.lensH }}
                 initial={{ opacity: 0, scale: 0.92 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.96 }}
@@ -190,31 +241,37 @@ export function VehicleGallery({ images, title }: VehicleGalleryProps) {
         </div>
 
         <AnimatePresence>
-          {zooming ? (
+          {zooming && geom ? (
             <motion.div
               key="zoom-pane"
               aria-hidden="true"
-              className="pointer-events-none absolute top-0 left-[calc(100%+1.5rem)] z-40 hidden aspect-[4/3] w-[400px] overflow-hidden rounded-3xl border border-white/90 bg-canvas shadow-[0_24px_60px_-16px_rgba(1,5,68,0.45),0_0_0_1px_rgba(109,40,217,0.16)] lg:block"
+              className="pointer-events-none absolute top-0 left-[calc(100%+32px)] z-40 hidden overflow-hidden rounded-3xl border-2 border-white/95 bg-canvas shadow-[0_28px_70px_-16px_rgba(1,5,68,0.52),0_0_0_1px_rgba(109,40,217,0.22)] lg:block"
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
               transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
-              style={{ transformOrigin: "left top" }}
+              style={{
+                transformOrigin: "left top",
+                width: geom.paneW,
+                height: geom.paneH,
+                boxSizing: "content-box",
+              }}
             >
               <motion.img
                 src={images[safeIndex]}
                 alt=""
                 decoding="async"
-                className="absolute top-0 left-0 max-w-none object-cover"
+                className="absolute top-0 left-0 object-cover"
                 style={{
-                  width: `${ZOOM * 100}%`,
-                  height: `${ZOOM * 100}%`,
+                  width: geom.stageW * MAGNIFICATION,
+                  height: geom.stageH * MAGNIFICATION,
+                  maxWidth: "none",
                   transform: zoomTransform,
                 }}
               />
               <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#010544]/60 px-2.5 py-1 text-xs font-medium text-white tabular-nums shadow-[0_6px_16px_-8px_rgba(1,5,68,0.6)] backdrop-blur-md">
                 <ZoomIn className="size-3.5" />
-                细节放大 · {ZOOM}×
+                细节放大 · {MAGNIFICATION}×
               </span>
             </motion.div>
           ) : null}
