@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
+  <title>XJTLU E-Bike Platform</title>
+  <rect width="32" height="32" rx="7" fill="#1E3A8A"/>
+  <circle cx="16" cy="16" r="9" stroke="#FFFFFF" stroke-width="2.2"/>
+  <path d="M24.46 19.08 A9 9 0 0 1 19.08 24.46" stroke="#0D9488" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M17.6 9.4 L11.9 17 H15.6 L14.4 22.6 L20.1 15 H16.4 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="0.6" stroke-linejoin="round"/>
+</svg>

@@ -50,3 +50,9 @@ out/
 *.sqlite3
 *.sqlite3-journal
 prisma/dev.db
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
