@@ -10,11 +10,11 @@ function ChartCardSkeleton({ chartHeight, className }: { chartHeight: string; cl
             <Skeleton className="h-5 w-44" />
             <Skeleton className="h-4 w-80 max-w-full" />
           </div>
-          <Skeleton className="h-5 w-20 rounded-md" />
+          <Skeleton className="h-5 w-20 rounded-full" />
         </div>
       </CardHeader>
       <CardContent>
-        <Skeleton className={cn("w-full rounded-lg", chartHeight)} />
+        <Skeleton className={cn("w-full rounded-xl", chartHeight)} />
       </CardContent>
     </Card>
   );
@@ -33,28 +33,32 @@ export default function AdminDashboardLoading() {
 
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="space-y-2">
-          <Skeleton className="h-5 w-24 rounded-md" />
-          <Skeleton className="h-9 w-48" />
+          <Skeleton className="h-5 w-40 rounded-full" />
+          <Skeleton className="h-10 w-52" />
           <Skeleton className="h-4 w-96 max-w-full" />
         </div>
         <div className="flex flex-col items-start gap-2 lg:items-end">
           <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-            {[56, 56, 64, 96].map((w, i) => (
-              <Skeleton key={i} className="h-8 rounded-lg" style={{ width: `${w}px` }} />
-            ))}
+            <Skeleton className="h-10 w-32 rounded-[10px]" />
+            <Skeleton className="h-10 w-32 rounded-[10px]" />
+            <div className="inline-flex gap-1 rounded-xl border border-border/80 bg-white/80 p-1">
+              {[56, 64, 64, 80].map((w, i) => (
+                <Skeleton key={i} className="h-8 rounded-lg" style={{ width: `${w}px` }} />
+              ))}
+            </div>
           </div>
           <Skeleton className="h-4 w-44" />
         </div>
       </header>
 
       {/* View tabs */}
-      <div className="-mx-4 flex gap-1 overflow-x-auto border-b border-border px-4 sm:mx-0 sm:px-0">
+      <div className="-mx-4 flex gap-1 overflow-x-auto border-b border-border/80 px-4 sm:mx-0 sm:px-0">
         {Array.from({ length: 4 }, (_, i) => (
           <div
             key={i}
             className={cn(
-              "-mb-px flex h-11 shrink-0 items-center gap-2 border-b-2 px-3",
-              i === 0 ? "border-brand/30" : "border-transparent",
+              "-mb-px flex h-12 shrink-0 items-center gap-2 border-b-2 px-3",
+              i === 0 ? "border-iris/40" : "border-transparent",
             )}
           >
             <Skeleton className="size-4" />
@@ -80,7 +84,7 @@ export default function AdminDashboardLoading() {
           {Array.from({ length: 3 }, (_, i) => (
             <Card key={i} className="gap-3 p-5">
               <div className="flex items-center justify-between gap-2">
-                <Skeleton className="h-5 w-16 rounded-md" />
+                <Skeleton className="h-5 w-16 rounded-full" />
                 <Skeleton className="h-3 w-12" />
               </div>
               <div className="space-y-2">
@@ -116,7 +120,7 @@ export default function AdminDashboardLoading() {
             </div>
           </div>
         </CardHeader>
-        <div className="overflow-hidden border-t border-border">
+        <div className="overflow-hidden rounded-b-2xl border-t border-border/70">
           <div className="flex h-11 items-center gap-6 bg-canvas px-3">
             {Array.from({ length: 7 }, (_, i) => (
               <Skeleton key={i} className={cn("h-3", i === 0 ? "w-40" : "w-14")} />

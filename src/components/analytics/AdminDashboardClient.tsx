@@ -35,6 +35,7 @@ import {
   type AdminExportType,
 } from "@/components/analytics/AdminGovernancePanels";
 import {
+  areaGradient,
   BrandPriceBoxplotChart,
   CampusSupplyDemandChart,
   CHART_COLORS,
@@ -47,9 +48,19 @@ import {
   tooltipFootnote,
   tooltipRow,
   tooltipTitle,
+  verticalGradient,
   withAlpha,
 } from "@/components/analytics/PublicInsightsCharts";
 import { EChartBox } from "@/components/charts/EChartBox";
+import {
+  AnimatedNumber,
+  FadeInItem,
+  FadeInStagger,
+  MotionSection,
+  Reveal,
+  SlidingTabPill,
+  SpotlightCard,
+} from "@/components/motion/MotionPrimitives";
 import {
   Badge,
   Button,
@@ -87,6 +98,9 @@ const RANGE_OPTIONS: ReadonlyArray<{ value: AnalyticsRange; label: string; short
   { value: "90d", label: "近 90 天", short: "90D" },
   { value: "180d", label: "近 6 个月", short: "6M" },
 ];
+
+/** Midnight → Iris → Violet → Orchid progression for 4-step funnels. */
+const FUNNEL_COLORS = ["#010544", "#2e1a8c", "#6d28d9", "#ce57c1"] as const;
 
 const rangeLabel = (range: AnalyticsRange) =>
   RANGE_OPTIONS.find((option) => option.value === range)?.label ?? range;
@@ -128,8 +142,14 @@ export function AdminDashboardClient({ initialData }: AdminDashboardClientProps)
   });
   const [exporting, setExporting] = useState<AdminExportType | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [viewTouched, setViewTouched] = useState(false);
   const noticeTimer = useRef<number | null>(null);
   const tabsId = useId();
+
+  function selectView(next: AdminView) {
+    setView(next);
+    setViewTouched(true);
+  }
 
   const activeRange = pendingRange ?? data.range;
   const loading = pendingRange !== null;
@@ -165,7 +185,7 @@ export function AdminDashboardClient({ initialData }: AdminDashboardClientProps)
 
   function openReviewQueue() {
     setVehiclesPreset((prev) => ({ moderation: "PENDING_REVIEW", nonce: prev.nonce + 1 }));
-    setView("vehicles");
+    selectView("vehicles");
   }
 
   function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
@@ -175,7 +195,7 @@ export function AdminDashboardClient({ initialData }: AdminDashboardClientProps)
     const delta = event.key === "ArrowRight" ? 1 : -1;
     const next = VIEW_TABS[(index + delta + VIEW_TABS.length) % VIEW_TABS.length];
     if (!next) return;
-    setView(next.key);
+    selectView(next.key);
     document.getElementById(`${tabsId}-tab-${next.key}`)?.focus();
   }
 
@@ -200,18 +220,22 @@ export function AdminDashboardClient({ initialData }: AdminDashboardClientProps)
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       {/* Top bar */}
-      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="space-y-1.5">
+      <MotionSection
+        as="header"
+        trigger="mount"
+        className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between"
+      >
+        <div className="space-y-2">
           <div className="flex items-center gap-2">
-            <Badge variant="outline">
+            <Badge variant="midnight">
               <ShieldCheck aria-hidden="true" />
               管理员
             </Badge>
-            <Badge variant="accent" dot>
+            <Badge variant="accent" pulse>
               实时聚合
             </Badge>
           </div>
-          <h1 className="text-3xl font-semibold tracking-tight text-ink">全站数据大盘</h1>
+          <h1 className="text-[30px] font-semibold tracking-[-0.03em] text-ink sm:text-[36px]">全站数据大盘</h1>
           <p className="text-sm text-muted">
             统计口径：<span className="text-ink">{rangeLabel(data.range)}</span> · 生成于{" "}
             <span className="tabular-nums">{formatDateTimeShanghai(data.generatedAt)}</span>
@@ -225,7 +249,7 @@ export function AdminDashboardClient({ initialData }: AdminDashboardClientProps)
             <div
               role="radiogroup"
               aria-label="统计时间范围"
-              className="inline-flex rounded-lg border border-border bg-surface p-1"
+              className="relative isolate inline-flex rounded-xl border border-border/80 bg-white/80 p-1 shadow-[0_1px_2px_rgba(1,5,68,0.05)] backdrop-blur"
             >
               {RANGE_OPTIONS.map((option) => {
                 const selected = option.value === activeRange;
@@ -235,16 +259,24 @@ export function AdminDashboardClient({ initialData }: AdminDashboardClientProps)
                     type="button"
                     role="radio"
                     aria-checked={selected}
+                    title={option.short}
                     onClick={() => {
                       if (option.value !== activeRange) void loadRange(option.value);
                     }}
                     className={cn(
-                      "h-8 rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors",
+                      "relative h-8 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors duration-200",
                       focusRingClass,
-                      selected ? "bg-brand text-white" : "text-muted hover:bg-canvas hover:text-ink",
+                      selected ? "text-white delay-75" : "text-muted hover:text-ink",
                     )}
                   >
-                    {option.label}
+                    {selected ? (
+                      <SlidingTabPill
+                        layoutId={`${tabsId}-range-pill`}
+                        radius={8}
+                        className="z-0 bg-[linear-gradient(180deg,#121a78,#010544)] shadow-[0_6px_14px_-6px_rgba(1,5,68,0.75)]"
+                      />
+                    ) : null}
+                    <span className="relative z-10">{option.label}</span>
                   </button>
                 );
               })}
@@ -253,18 +285,18 @@ export function AdminDashboardClient({ initialData }: AdminDashboardClientProps)
           <p aria-live="polite" className="h-4 text-xs text-muted">
             {loading ? (
               <span className="inline-flex items-center gap-1.5">
-                <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin" />
+                <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin text-iris" />
                 正在加载{rangeLabel(activeRange)}数据…
               </span>
             ) : null}
           </p>
         </div>
-      </header>
+      </MotionSection>
 
       <div
         role="tablist"
         aria-label="管理控制台视图"
-        className="-mx-4 flex gap-1 overflow-x-auto border-b border-border px-4 sm:mx-0 sm:px-0"
+        className="relative isolate -mx-4 flex gap-1 overflow-x-auto border-b border-border/80 px-4 sm:mx-0 sm:px-0"
       >
         {VIEW_TABS.map((tab) => {
           const selected = tab.key === view;
@@ -280,16 +312,24 @@ export function AdminDashboardClient({ initialData }: AdminDashboardClientProps)
               aria-controls={selected ? `${tabsId}-panel-${tab.key}` : undefined}
               tabIndex={selected ? 0 : -1}
               onKeyDown={onTabKeyDown}
-              onClick={() => setView(tab.key)}
+              onClick={() => selectView(tab.key)}
               className={cn(
-                "relative -mb-px inline-flex h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium whitespace-nowrap transition-colors",
+                "group relative inline-flex h-12 shrink-0 items-center gap-2 px-3 text-sm font-medium whitespace-nowrap transition-colors duration-200",
                 focusRingClass,
-                selected
-                  ? "border-brand text-brand"
-                  : "border-transparent text-muted hover:border-border hover:text-ink",
+                selected ? "text-brand" : "text-muted hover:text-ink",
               )}
             >
-              <Icon aria-hidden="true" className="size-4" />
+              {selected ? (
+                <SlidingTabPill
+                  layoutId={`${tabsId}-view-pill`}
+                  radius={2}
+                  className="inset-x-2 top-auto bottom-0 h-0.5 bg-gradient-to-r from-iris via-orchid to-accent"
+                />
+              ) : null}
+              <Icon
+                aria-hidden="true"
+                className={cn("size-4 transition-colors", selected ? "text-iris" : "text-muted group-hover:text-ink")}
+              />
               {tab.label}
               {count > 0 ? (
                 <Badge variant="warning" className="tabular-nums">
@@ -305,9 +345,9 @@ export function AdminDashboardClient({ initialData }: AdminDashboardClientProps)
         <div
           role={notice.tone === "success" ? "status" : "alert"}
           className={cn(
-            "flex items-start justify-between gap-3 rounded-lg border px-4 py-3 text-sm",
+            "flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm",
             notice.tone === "success"
-              ? "border-accent/20 bg-accent/8 text-accent"
+              ? "border-accent/25 bg-accent/8 text-accent-strong"
               : "border-danger/20 bg-danger/8 text-danger",
           )}
         >
@@ -333,7 +373,7 @@ export function AdminDashboardClient({ initialData }: AdminDashboardClientProps)
       {error ? (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/20 bg-danger/8 px-4 py-3 text-sm text-danger"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/20 bg-danger/8 px-4 py-3 text-sm text-danger"
         >
           <span className="flex items-center gap-2">
             <TriangleAlert aria-hidden="true" className="size-4" />
@@ -412,17 +452,19 @@ export function AdminDashboardClient({ initialData }: AdminDashboardClientProps)
           role="tabpanel"
           aria-labelledby={`${tabsId}-tab-${view}`}
         >
-          {view === "vehicles" ? (
-            <AdminVehiclesPanel
-              key={vehiclesPreset.nonce}
-              initialModerationStatus={vehiclesPreset.moderation}
-              onDataChanged={refreshOverview}
-            />
-          ) : view === "users" ? (
-            <AdminUsersPanel onDataChanged={refreshOverview} />
-          ) : (
-            <AdminAuditLogsPanel />
-          )}
+          <Reveal key={view} active={viewTouched}>
+            {view === "vehicles" ? (
+              <AdminVehiclesPanel
+                key={vehiclesPreset.nonce}
+                initialModerationStatus={vehiclesPreset.moderation}
+                onDataChanged={refreshOverview}
+              />
+            ) : view === "users" ? (
+              <AdminUsersPanel onDataChanged={refreshOverview} />
+            ) : (
+              <AdminAuditLogsPanel />
+            )}
+          </Reveal>
         </div>
       )}
     </div>
@@ -475,7 +517,7 @@ function DeltaLine({ delta, format = nf }: { delta: KpiDeltaDto; format?: (v: nu
     return <span className="text-muted">上期暂无数据</span>;
   }
   const abs = delta.absoluteDelta ?? delta.current - delta.previous;
-  const tone = abs > 0 ? "text-accent" : abs < 0 ? "text-danger" : "text-muted";
+  const tone = abs > 0 ? "text-accent-strong" : abs < 0 ? "text-danger" : "text-muted";
   const Icon = abs > 0 ? ArrowUpRight : abs < 0 ? ArrowDownRight : Minus;
   const sign = abs > 0 ? "+" : abs < 0 ? "−" : "±";
   const absText = `${sign}${format(Math.abs(abs))}`;
@@ -506,19 +548,28 @@ function KpiCard({
   footer,
 }: {
   label: string;
-  value: string;
+  value: ReactNode;
   unit?: string;
   footer: ReactNode;
 }) {
   return (
-    <Card className="gap-2 p-5">
-      <p className="text-xs font-medium text-muted">{label}</p>
-      <p className="flex items-baseline gap-1">
-        <span className="text-2xl font-semibold text-ink tabular-nums sm:text-3xl">{value}</span>
-        {unit ? <span className="text-sm text-muted">{unit}</span> : null}
-      </p>
-      <p className="text-xs leading-relaxed text-muted tabular-nums">{footer}</p>
-    </Card>
+    <FadeInItem className="flex">
+      <SpotlightCard className="flex w-full">
+        <Card className="w-full gap-2 p-5">
+          <div className="flex items-center gap-2">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-gradient-to-br from-iris to-orchid" />
+            <p className="text-xs font-medium text-muted">{label}</p>
+          </div>
+          <p className="flex items-baseline gap-1">
+            <span className="text-[26px] font-semibold tracking-[-0.03em] text-brand tabular-nums sm:text-[30px]">
+              {value}
+            </span>
+            {unit ? <span className="text-sm text-muted">{unit}</span> : null}
+          </p>
+          <p className="text-xs leading-relaxed text-muted tabular-nums">{footer}</p>
+        </Card>
+      </SpotlightCard>
+    </FadeInItem>
   );
 }
 
@@ -534,27 +585,37 @@ function KpiRow({ data }: { data: AdminDashboardDto }) {
   const users = kpis.activeUsers;
 
   return (
-    <section aria-label="核心指标" className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
+    <FadeInStagger
+      as="section"
+      aria-label="核心指标"
+      className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6"
+    >
       <KpiCard
         label="在售车辆"
-        value={nf(kpis.activeListings.current)}
+        value={<AnimatedNumber value={kpis.activeListings.current} />}
         unit="辆"
         footer={<DeltaLine delta={kpis.activeListings} />}
       />
       <KpiCard
         label="周期成交量"
-        value={nf(kpis.completedDeals.current)}
+        value={<AnimatedNumber value={kpis.completedDeals.current} />}
         unit="笔"
         footer={<DeltaLine delta={kpis.completedDeals} />}
       />
       <KpiCard
         label="撮合成交额"
-        value={formatPrice(kpis.facilitatedGmv.current)}
+        value={<AnimatedNumber value={Math.round(kpis.facilitatedGmv.current)} prefix="¥" />}
         footer={<DeltaLine delta={kpis.facilitatedGmv} format={formatPrice} />}
       />
       <KpiCard
         label="中位成交周期"
-        value={kpis.medianDaysToSell.value !== null ? kpis.medianDaysToSell.value.toFixed(1) : "—"}
+        value={
+          kpis.medianDaysToSell.value !== null ? (
+            <AnimatedNumber value={kpis.medianDaysToSell.value} decimals={1} />
+          ) : (
+            "—"
+          )
+        }
         unit={kpis.medianDaysToSell.value !== null ? "天" : undefined}
         footer={
           kpis.medianDaysToSell.sampleSize < 3
@@ -564,13 +625,17 @@ function KpiRow({ data }: { data: AdminDashboardDto }) {
       />
       <KpiCard
         label="30 天售出率"
-        value={sellRate !== null ? sellRate.toFixed(1) : "—"}
+        value={sellRate !== null ? <AnimatedNumber value={sellRate} decimals={1} /> : "—"}
         unit={sellRate !== null ? "%" : undefined}
         footer={`${nf(sell.soldWithin30d)} / ${nf(sell.cohortSize)} 辆 · n=${nf(sell.cohortSize)}`}
       />
       <KpiCard
         label="活跃用户结构"
-        value={`${nf(users.totalBuyers)} / ${nf(users.totalSellers)}`}
+        value={
+          <>
+            <AnimatedNumber value={users.totalBuyers} /> / <AnimatedNumber value={users.totalSellers} />
+          </>
+        }
         footer={
           <>
             买家 / 卖家 · 本期新增{" "}
@@ -578,7 +643,7 @@ function KpiRow({ data }: { data: AdminDashboardDto }) {
           </>
         }
       />
-    </section>
+    </FadeInStagger>
   );
 }
 
@@ -587,8 +652,8 @@ function KpiRow({ data }: { data: AdminDashboardDto }) {
 /* -------------------------------------------------------------------------- */
 
 const INSIGHT_TONE: Record<InsightCardDto["tone"], { text: string; badge: "brand" | "accent" | "warning"; label: string }> = {
-  brand: { text: "text-brand", badge: "brand", label: "趋势" },
-  accent: { text: "text-accent", badge: "accent", label: "机会" },
+  brand: { text: "xj-gradient-text-deep", badge: "brand", label: "趋势" },
+  accent: { text: "text-accent-strong", badge: "accent", label: "机会" },
   warning: { text: "text-warning", badge: "warning", label: "关注" },
 };
 
@@ -596,8 +661,13 @@ function InsightsRow({ insights }: { insights: InsightCardDto[] }) {
   return (
     <section aria-labelledby="insights-heading" className="space-y-3">
       <div className="flex items-center gap-2">
-        <TrendingUp aria-hidden="true" className="size-4 text-brand" />
-        <h2 id="insights-heading" className="text-lg font-semibold text-ink">
+        <span
+          aria-hidden="true"
+          className="inline-flex size-7 items-center justify-center rounded-lg bg-gradient-to-br from-brand to-iris text-white shadow-[0_6px_14px_-8px_rgba(1,5,68,0.8)]"
+        >
+          <TrendingUp className="size-3.5" />
+        </span>
+        <h2 id="insights-heading" className="text-lg font-semibold tracking-[-0.01em] text-ink">
           自动业务洞察
         </h2>
         <span className="text-xs text-muted">基于聚合规则生成，均附样本量</span>
@@ -611,17 +681,18 @@ function InsightsRow({ insights }: { insights: InsightCardDto[] }) {
           />
         </Card>
       ) : (
-        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <FadeInStagger as="ul" inView className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {insights.map((insight) => {
             const tone = INSIGHT_TONE[insight.tone];
             return (
-              <li key={insight.id}>
-                <Card className="h-full gap-3 p-5">
+              <FadeInItem as="li" key={insight.id} className="flex">
+                <SpotlightCard className="flex w-full">
+                <Card className="h-full w-full gap-3 p-5">
                   <div className="flex items-center justify-between gap-2">
                     <Badge variant={tone.badge}>{tone.label}</Badge>
                     <span className="text-xs text-muted tabular-nums">n={nf(insight.sampleSize)}</span>
                   </div>
-                  <p className={cn("text-2xl font-semibold tracking-tight tabular-nums", tone.text)}>
+                  <p className={cn("text-[26px] font-semibold tracking-[-0.03em] tabular-nums", tone.text)}>
                     {insight.metricHighlight}
                   </p>
                   <div className="space-y-1">
@@ -629,10 +700,11 @@ function InsightsRow({ insights }: { insights: InsightCardDto[] }) {
                     <p className="text-sm leading-relaxed text-muted">{insight.summary}</p>
                   </div>
                 </Card>
-              </li>
+                </SpotlightCard>
+              </FadeInItem>
             );
           })}
-        </ul>
+        </FadeInStagger>
       )}
     </section>
   );
@@ -658,25 +730,30 @@ function ChartCard({
   children: ReactNode;
 }) {
   return (
-    <Card className={cn("min-w-0", className)}>
-      <CardHeader>
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="min-w-0 space-y-1">
-            <CardTitle>{title}</CardTitle>
-            <CardDescription>{description}</CardDescription>
+    <MotionSection as="div" className={cn("min-w-0", className)}>
+      <Card className="h-full min-w-0">
+        <CardHeader>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0 space-y-1">
+              <div className="flex items-center gap-2">
+                <span aria-hidden="true" className="h-4 w-1 rounded-full bg-gradient-to-b from-iris to-orchid" />
+                <CardTitle>{title}</CardTitle>
+              </div>
+              <CardDescription>{description}</CardDescription>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              {action}
+              {meta ? (
+                <Badge variant="neutral" className="tabular-nums">
+                  {meta}
+                </Badge>
+              ) : null}
+            </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            {action}
-            {meta ? (
-              <Badge variant="neutral" className="tabular-nums">
-                {meta}
-              </Badge>
-            ) : null}
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
+        </CardHeader>
+        <CardContent>{children}</CardContent>
+      </Card>
+    </MotionSection>
   );
 }
 
@@ -693,7 +770,7 @@ function TrendChart({ points }: { points: TrendPointDto[] }) {
           if (!p) return "";
           return (
             tooltipTitle(formatDateKeyShanghai(p.date)) +
-            tooltipRow(withAlpha(CHART_COLORS.muted, 0.4), "新增上架", `${p.listings} 辆`) +
+            tooltipRow(CHART_COLORS.lavender, "新增上架", `${p.listings} 辆`) +
             tooltipRow(CHART_COLORS.accent, "成交笔数", `${p.completedDeals} 笔`) +
             tooltipRow(CHART_COLORS.brand, "撮合成交额", formatPrice(p.facilitatedGmv)) +
             tooltipFootnote(
@@ -736,7 +813,7 @@ function TrendChart({ points }: { points: TrendPointDto[] }) {
           barMaxWidth: 14,
           barGap: "15%",
           data: points.map((p) => p.listings),
-          itemStyle: { color: withAlpha(CHART_COLORS.muted, 0.4), borderRadius: [2, 2, 0, 0] },
+          itemStyle: { color: verticalGradient("#ddd9f0", CHART_COLORS.lavender), borderRadius: [4, 4, 0, 0] },
         },
         {
           name: "成交笔数",
@@ -744,17 +821,20 @@ function TrendChart({ points }: { points: TrendPointDto[] }) {
           yAxisIndex: 1,
           barMaxWidth: 14,
           data: points.map((p) => p.completedDeals),
-          itemStyle: { color: CHART_COLORS.accent, borderRadius: [2, 2, 0, 0] },
+          itemStyle: { color: verticalGradient("#2dd4bf", CHART_COLORS.accent), borderRadius: [4, 4, 0, 0] },
         },
         {
           name: "撮合成交额",
           type: "line",
           yAxisIndex: 0,
-          smooth: false,
+          smooth: 0.25,
+          // Monotone smoothing never overshoots between points (no fake dips below 0).
+          smoothMonotone: "x",
           symbol: "none",
           data: points.map((p) => p.facilitatedGmv),
-          lineStyle: { color: CHART_COLORS.brand, width: 2 },
+          lineStyle: { color: CHART_COLORS.brand, width: 2.5 },
           itemStyle: { color: CHART_COLORS.brand },
+          areaStyle: { color: areaGradient(CHART_COLORS.violet, 0.22) },
           z: 3,
         },
       ],
@@ -778,12 +858,13 @@ function TrendChart({ points }: { points: TrendPointDto[] }) {
 
 const LICENSE_COLORS: Record<LicenseType, string> = {
   GREEN_PLATE: CHART_COLORS.accent,
-  TEMP_WHITE_PLATE: CHART_COLORS.brand,
+  TEMP_WHITE_PLATE: CHART_COLORS.violet,
   NO_PLATE: CHART_COLORS.muted,
 };
 
 function AgeRetentionCard({ scatter }: { scatter: AgeRetentionScatterDto }) {
   const [byLicense, setByLicense] = useState(false);
+  const groupId = useId();
 
   const { option, slope } = useMemo(() => {
     const points = scatter.points.map((p) => ({
@@ -814,11 +895,15 @@ function AgeRetentionCard({ scatter }: { scatter: AgeRetentionScatterDto }) {
             type: "scatter",
             symbolSize: 8,
             data: points.map((p) => ({ value: [p.ageMonths, p.pct], meta: p })),
-            itemStyle: { color: withAlpha(CHART_COLORS.brand, 0.6) },
+            itemStyle: {
+              color: withAlpha(CHART_COLORS.violet, 0.55),
+              borderColor: withAlpha(CHART_COLORS.surface, 0.9),
+              borderWidth: 1,
+            },
           },
         ];
 
-    const trendColor = byLicense ? CHART_COLORS.warning : CHART_COLORS.accent;
+    const trendColor = byLicense ? CHART_COLORS.orchid : CHART_COLORS.accent;
 
     const opt: EChartsCoreOption = {
       grid: { ...chartGridBase, top: 44 },
@@ -837,7 +922,7 @@ function AgeRetentionCard({ scatter }: { scatter: AgeRetentionScatterDto }) {
           return (
             tooltipTitle(`${meta.brand} ${meta.model}`) +
             tooltipRow(CHART_COLORS.muted, "车龄", `${meta.ageMonths} 个月`) +
-            tooltipRow(CHART_COLORS.brand, "保值率", `${meta.pct.toFixed(1)}%`) +
+            tooltipRow(CHART_COLORS.violet, "保值率", `${meta.pct.toFixed(1)}%`) +
             tooltipRow(CHART_COLORS.muted, "成交价 / 原价", `${formatPrice(meta.agreedPrice)} / ${formatPrice(meta.originalPrice)}`) +
             tooltipFootnote(LICENSE_TYPE_LABELS[meta.licenseType])
           );
@@ -883,26 +968,40 @@ function AgeRetentionCard({ scatter }: { scatter: AgeRetentionScatterDto }) {
       description="每个点为一笔成交（保值率 = 成交价 ÷ 原价），虚线为线性回归趋势。"
       meta={`n=${scatter.sampleSize}`}
       action={
-        <div role="radiogroup" aria-label="散点分组" className="inline-flex rounded-md border border-border p-0.5">
+        <div
+          role="radiogroup"
+          aria-label="散点分组"
+          className="relative isolate inline-flex rounded-lg border border-border/80 bg-canvas p-0.5"
+        >
           {[
             { value: false, label: "全部" },
             { value: true, label: "按牌照" },
-          ].map((opt) => (
-            <button
-              key={opt.label}
-              type="button"
-              role="radio"
-              aria-checked={byLicense === opt.value}
-              onClick={() => setByLicense(opt.value)}
-              className={cn(
-                "h-6 rounded px-2 text-xs font-medium transition-colors",
-                focusRingClass,
-                byLicense === opt.value ? "bg-brand/8 text-brand" : "text-muted hover:text-ink",
-              )}
-            >
-              {opt.label}
-            </button>
-          ))}
+          ].map((opt) => {
+            const checked = byLicense === opt.value;
+            return (
+              <button
+                key={opt.label}
+                type="button"
+                role="radio"
+                aria-checked={checked}
+                onClick={() => setByLicense(opt.value)}
+                className={cn(
+                  "relative h-6 rounded-md px-2 text-xs font-medium transition-colors duration-200",
+                  focusRingClass,
+                  checked ? "text-brand" : "text-muted hover:text-ink",
+                )}
+              >
+                {checked ? (
+                  <SlidingTabPill
+                    layoutId={`${groupId}-scatter-pill`}
+                    radius={6}
+                    className="z-0 bg-white shadow-[0_1px_2px_rgba(1,5,68,0.12)] ring-1 ring-border/80"
+                  />
+                ) : null}
+                <span className="relative z-10">{opt.label}</span>
+              </button>
+            );
+          })}
         </div>
       }
     >
@@ -938,7 +1037,6 @@ function AgeRetentionCard({ scatter }: { scatter: AgeRetentionScatterDto }) {
 
 function FunnelBlock({ steps }: { steps: FunnelStepDto[] }) {
   const option = useMemo<EChartsCoreOption>(() => {
-    const alphas = [1, 0.8, 0.6, 0.4];
     return {
       tooltip: {
         ...chartTooltipBase,
@@ -983,8 +1081,8 @@ function FunnelBlock({ steps }: { steps: FunnelStepDto[] }) {
           data: steps.map((step, index) => ({
             name: step.label,
             value: step.count,
-            itemStyle: { color: withAlpha(CHART_COLORS.brand, alphas[index] ?? 0.4) },
-            label: { color: index < 2 ? "#ffffff" : CHART_COLORS.ink },
+            itemStyle: { color: FUNNEL_COLORS[index] ?? CHART_COLORS.orchid },
+            label: { color: index < 3 ? "#ffffff" : CHART_COLORS.ink },
           })),
         },
       ],
@@ -1012,7 +1110,7 @@ function FunnelBlock({ steps }: { steps: FunnelStepDto[] }) {
         height={260}
         ariaLabel={`去重行为转化漏斗：${steps.map((s) => `${s.label}${s.count}`).join("，")}，总体转化率 ${overall?.toFixed(1)}%`}
       />
-      <dl className="divide-y divide-border rounded-lg border border-border text-sm">
+      <dl className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border/80 text-sm">
         {steps.slice(1).map((step, index) => {
           const prev = steps[index];
           const rate = prev && prev.count > 0 ? (step.count / prev.count) * 100 : null;
@@ -1027,9 +1125,9 @@ function FunnelBlock({ steps }: { steps: FunnelStepDto[] }) {
             </div>
           );
         })}
-        <div className="flex items-center justify-between gap-2 bg-canvas px-3 py-2">
+        <div className="flex items-center justify-between gap-2 bg-gradient-to-br from-iris/[0.07] to-orchid/[0.07] px-3 py-2">
           <dt className="text-xs font-medium text-ink">总体转化</dt>
-          <dd className="font-semibold text-brand tabular-nums">
+          <dd className="font-semibold text-iris tabular-nums">
             {overall !== null ? `${overall.toFixed(2)}%` : "—"}
           </dd>
         </div>
@@ -1089,11 +1187,17 @@ function AnomalyTable({
   }
 
   return (
-    <Card>
+    <Card className="overflow-hidden">
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="inline-flex size-7 items-center justify-center rounded-lg bg-warning/10 text-warning ring-1 ring-warning/15"
+              >
+                <TriangleAlert className="size-3.5" />
+              </span>
               <CardTitle>异常定价待核查预警</CardTitle>
               <Badge variant={items.length > 0 ? "warning" : "neutral"} className="tabular-nums">
                 {items.length} 条
@@ -1122,7 +1226,7 @@ function AnomalyTable({
             description="所有在架车辆的定价均处于合理区间。"
           />
         ) : (
-          <div className="overflow-x-auto border-t border-border">
+          <div className="overflow-x-auto border-t border-border/70">
             <table className="w-full min-w-[1080px] text-sm">
               <thead className="bg-canvas text-xs font-medium text-muted">
                 <tr className="h-10 text-left">
@@ -1150,8 +1254,8 @@ function AnomalyTable({
                   const tooShort = reason.trim().length < 2;
                   const err = rowError?.id === item.id ? rowError : null;
                   return (
-                    <tr key={item.id} className="group h-11 align-top hover:bg-canvas">
-                      <td className="sticky left-0 z-10 max-w-64 bg-surface px-3 py-2 pl-5 group-hover:bg-canvas">
+                    <tr key={item.id} className="group h-11 align-top transition-colors hover:bg-canvas">
+                      <td className="sticky left-0 z-10 max-w-64 bg-surface px-3 py-2 pl-5 transition-colors group-hover:bg-canvas">
                         <p className="truncate font-medium text-ink">{item.title}</p>
                         <p className="truncate text-xs text-muted">
                           {item.brand} {item.model}
@@ -1188,7 +1292,7 @@ function AnomalyTable({
                               e.preventDefault();
                               if (!tooShort) void moderate(item, "REJECT", reason.trim());
                             }}
-                            className="ml-auto flex w-64 flex-col gap-2 rounded-lg border border-danger/20 bg-danger/4 p-2.5 text-left"
+                            className="ml-auto flex w-64 flex-col gap-2 rounded-xl border border-danger/20 bg-danger/4 p-2.5 text-left"
                           >
                             <Input
                               autoFocus
@@ -1243,7 +1347,7 @@ function AnomalyTable({
                             <Link
                               href={`/vehicles/${item.id}`}
                               className={cn(
-                                "inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-medium whitespace-nowrap text-muted transition-colors hover:bg-surface hover:text-brand",
+                                "inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-medium whitespace-nowrap text-muted transition-colors hover:bg-surface hover:text-iris",
                                 focusRingClass,
                               )}
                             >

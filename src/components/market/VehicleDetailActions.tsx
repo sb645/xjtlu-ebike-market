@@ -17,9 +17,11 @@ import {
   UnlockKeyhole,
   type LucideIcon,
 } from "lucide-react";
+import { motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { Reveal } from "@/components/motion/MotionPrimitives";
 import {
   Button,
   buttonVariants,
@@ -60,20 +62,20 @@ function Notice({
     <div
       role={tone === "danger" ? "alert" : undefined}
       className={cn(
-        "flex gap-2.5 rounded-lg border px-3 py-2.5",
-        tone === "brand" && "border-brand/15 bg-brand/8",
-        tone === "accent" && "border-accent/20 bg-accent/8",
+        "flex gap-2.5 rounded-xl border px-3.5 py-3",
+        tone === "brand" && "border-iris/15 bg-gradient-to-br from-iris/[0.06] to-orchid/[0.05]",
+        tone === "accent" && "border-accent/25 bg-gradient-to-br from-accent/[0.08] to-[#2dd4bf]/[0.05]",
         tone === "warning" && "border-warning/25 bg-warning/8",
         tone === "danger" && "border-danger/20 bg-danger/8",
-        tone === "neutral" && "border-border bg-canvas",
+        tone === "neutral" && "border-border/80 bg-canvas",
       )}
     >
       <Icon
         aria-hidden="true"
         className={cn(
           "mt-0.5 size-4 shrink-0",
-          tone === "brand" && "text-brand",
-          tone === "accent" && "text-accent",
+          tone === "brand" && "text-iris",
+          tone === "accent" && "text-accent-strong",
           tone === "warning" && "text-warning",
           tone === "danger" && "text-danger",
           tone === "neutral" && "text-muted",
@@ -84,7 +86,7 @@ function Notice({
           className={cn(
             "text-sm font-medium",
             tone === "brand" && "text-brand",
-            tone === "accent" && "text-accent",
+            tone === "accent" && "text-accent-strong",
             tone === "warning" && "text-warning",
             tone === "danger" && "text-danger",
             tone === "neutral" && "text-ink",
@@ -135,7 +137,7 @@ export function VehicleFavoriteControl({ detail }: { detail: VehicleDetailDto })
       <span className="inline-flex items-center gap-1 tabular-nums">
         <Heart
           aria-hidden="true"
-          className={cn("size-3.5", viewer.isFavorited && "fill-accent text-accent")}
+          className={cn("size-3.5", viewer.isFavorited && "fill-orchid text-orchid")}
         />
         {detail.favoriteCount} 人收藏
       </span>
@@ -151,18 +153,26 @@ export function VehicleFavoriteControl({ detail }: { detail: VehicleDetailDto })
         aria-pressed={isFavorited}
         aria-busy={pending || undefined}
         className={cn(
-          "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium tabular-nums transition-colors",
-          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+          "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium tabular-nums transition-[border-color,background-color,color,transform] duration-200 active:scale-[0.97]",
+          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-iris",
           "disabled:cursor-wait disabled:opacity-60",
           isFavorited
-            ? "border-accent/25 bg-accent/8 text-accent hover:bg-accent/12"
-            : "border-border bg-surface text-ink hover:border-brand/40 hover:text-brand",
+            ? "border-orchid/30 bg-orchid/[0.08] text-orchid-strong hover:bg-orchid/[0.12]"
+            : "border-border bg-surface text-ink hover:border-orchid/40 hover:text-orchid-strong",
         )}
       >
-        <Heart
+        <motion.span
           aria-hidden="true"
-          className={cn("size-3.5", isFavorited && "fill-accent text-accent")}
-        />
+          className="inline-flex"
+          initial={false}
+          animate={isFavorited ? { scale: [1, 1.35, 1] } : { scale: 1 }}
+          transition={{ duration: 0.4, ease: "easeOut" }}
+        >
+          <Heart
+            aria-hidden="true"
+            className={cn("size-3.5", isFavorited && "fill-orchid text-orchid")}
+          />
+        </motion.span>
         {isFavorited ? "已收藏" : "收藏"}
         <span className="text-muted">· {count} 人收藏</span>
       </button>
@@ -412,7 +422,7 @@ function ActiveReservationPanel({
   }
 
   return (
-    <div className="space-y-3 rounded-lg border border-border bg-canvas/60 p-3">
+    <div className="space-y-3 rounded-2xl border border-border/80 bg-canvas/60 p-3.5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-medium text-ink">我的预约</span>
         <ReservationStatusBadge status={r.status} />
@@ -458,7 +468,7 @@ function ActiveReservationPanel({
           <Notice tone="accent" icon={UnlockKeyhole} title="卖家已确认，卖家卡片已解锁微信 / 手机">
             请按约定时间到校内地标验车，逐项核对下方交割清单后再付款。
           </Notice>
-          <form onSubmit={confirmDeal} className="space-y-2 rounded-lg border border-border bg-surface p-3">
+          <form onSubmit={confirmDeal} className="space-y-2 rounded-xl border border-border/80 bg-surface p-3 shadow-[0_1px_2px_rgba(1,5,68,0.04)]">
             <Label htmlFor={priceId} required>
               线下实际成交价（元）
             </Label>
@@ -648,94 +658,96 @@ function BookingPanel({
       </Button>
 
       {open ? (
-        <form
-          id={`${baseId}-form`}
-          onSubmit={submit}
-          noValidate
-          className="space-y-3 rounded-lg border border-border bg-canvas/60 p-3"
-        >
-          <div className="space-y-1.5">
-            <Label htmlFor={`${baseId}-time`} required>
-              期望看车时间
-            </Label>
-            <Input
-              id={`${baseId}-time`}
-              type="datetime-local"
-              value={scheduledAt}
-              min={minScheduledAt}
-              onChange={(e) => setScheduledAt(e.target.value)}
-              aria-invalid={fieldErrors.scheduledAt ? true : undefined}
-              aria-describedby={fieldErrors.scheduledAt ? errId("scheduledAt") : undefined}
-              className="tabular-nums"
-            />
-            <FieldError id={errId("scheduledAt")} message={fieldErrors.scheduledAt} />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor={`${baseId}-landmark`} required>
-              约定交割地标
-            </Label>
-            {presets.length > 0 ? (
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label="校内常用地标">
-                {presets.map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => setPickupLandmark(preset)}
-                    aria-pressed={pickupLandmark === preset}
-                    className={cn(
-                      "rounded-md border px-2 py-1 text-xs transition-colors",
-                      "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
-                      pickupLandmark === preset
-                        ? "border-brand/25 bg-brand/8 text-brand"
-                        : "border-border bg-surface text-muted hover:text-ink",
-                    )}
-                  >
-                    {preset}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-            <Input
-              id={`${baseId}-landmark`}
-              value={pickupLandmark}
-              maxLength={60}
-              onChange={(e) => setPickupLandmark(e.target.value)}
-              aria-invalid={fieldErrors.pickupLandmark ? true : undefined}
-              aria-describedby={fieldErrors.pickupLandmark ? errId("pickupLandmark") : undefined}
-            />
-            <FieldError id={errId("pickupLandmark")} message={fieldErrors.pickupLandmark} />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor={`${baseId}-note`}>给卖家留言（可选）</Label>
-            <Textarea
-              id={`${baseId}-note`}
-              rows={3}
-              maxLength={300}
-              value={buyerNote}
-              placeholder="例如：想试骑一下，是否可以带上充电器？"
-              onChange={(e) => setBuyerNote(e.target.value)}
-              aria-invalid={fieldErrors.buyerNote ? true : undefined}
-              aria-describedby={fieldErrors.buyerNote ? errId("buyerNote") : undefined}
-            />
-            <div className="flex justify-between gap-2">
-              <FieldError id={errId("buyerNote")} message={fieldErrors.buyerNote} />
-              <span className="ml-auto text-[11px] text-muted tabular-nums">
-                {buyerNote.length}/300
-              </span>
+        <Reveal y={6}>
+          <form
+            id={`${baseId}-form`}
+            onSubmit={submit}
+            noValidate
+            className="space-y-3 rounded-2xl border border-iris/15 bg-gradient-to-b from-iris/[0.04] to-canvas/60 p-3.5"
+          >
+            <div className="space-y-1.5">
+              <Label htmlFor={`${baseId}-time`} required>
+                期望看车时间
+              </Label>
+              <Input
+                id={`${baseId}-time`}
+                type="datetime-local"
+                value={scheduledAt}
+                min={minScheduledAt}
+                onChange={(e) => setScheduledAt(e.target.value)}
+                aria-invalid={fieldErrors.scheduledAt ? true : undefined}
+                aria-describedby={fieldErrors.scheduledAt ? errId("scheduledAt") : undefined}
+                className="tabular-nums"
+              />
+              <FieldError id={errId("scheduledAt")} message={fieldErrors.scheduledAt} />
             </div>
-          </div>
 
-          {error ? <Notice tone="danger" icon={CircleX} title={error} /> : null}
+            <div className="space-y-1.5">
+              <Label htmlFor={`${baseId}-landmark`} required>
+                约定交割地标
+              </Label>
+              {presets.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label="校内常用地标">
+                  {presets.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setPickupLandmark(preset)}
+                      aria-pressed={pickupLandmark === preset}
+                      className={cn(
+                        "rounded-full border px-2.5 py-1 text-xs transition-colors",
+                        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-iris",
+                        pickupLandmark === preset
+                          ? "border-iris/30 bg-iris/[0.08] font-medium text-iris"
+                          : "border-border bg-surface text-muted hover:border-iris/25 hover:text-ink",
+                      )}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              <Input
+                id={`${baseId}-landmark`}
+                value={pickupLandmark}
+                maxLength={60}
+                onChange={(e) => setPickupLandmark(e.target.value)}
+                aria-invalid={fieldErrors.pickupLandmark ? true : undefined}
+                aria-describedby={fieldErrors.pickupLandmark ? errId("pickupLandmark") : undefined}
+              />
+              <FieldError id={errId("pickupLandmark")} message={fieldErrors.pickupLandmark} />
+            </div>
 
-          <Button type="submit" className="w-full" loading={pending} loadingText="提交中…">
-            提交预约
-          </Button>
-          <p className="text-center text-xs text-muted">
-            卖家 48 小时内确认 · 接受后解锁双方校内联系方式
-          </p>
-        </form>
+            <div className="space-y-1.5">
+              <Label htmlFor={`${baseId}-note`}>给卖家留言（可选）</Label>
+              <Textarea
+                id={`${baseId}-note`}
+                rows={3}
+                maxLength={300}
+                value={buyerNote}
+                placeholder="例如：想试骑一下，是否可以带上充电器？"
+                onChange={(e) => setBuyerNote(e.target.value)}
+                aria-invalid={fieldErrors.buyerNote ? true : undefined}
+                aria-describedby={fieldErrors.buyerNote ? errId("buyerNote") : undefined}
+              />
+              <div className="flex justify-between gap-2">
+                <FieldError id={errId("buyerNote")} message={fieldErrors.buyerNote} />
+                <span className="ml-auto text-[11px] text-muted tabular-nums">
+                  {buyerNote.length}/300
+                </span>
+              </div>
+            </div>
+
+            {error ? <Notice tone="danger" icon={CircleX} title={error} /> : null}
+
+            <Button type="submit" className="w-full" loading={pending} loadingText="提交中…">
+              提交预约
+            </Button>
+            <p className="text-center text-xs text-muted">
+              卖家 48 小时内确认 · 接受后解锁双方校内联系方式
+            </p>
+          </form>
+        </Reveal>
       ) : (
         <p className="text-center text-xs text-muted">卖家确认后解锁校内联系方式（微信 / 手机）</p>
       )}

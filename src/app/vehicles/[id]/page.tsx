@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   BatteryCharging,
   CalendarDays,
+  ChartNoAxesColumn,
   ChevronRight,
   ClipboardCheck,
   Eye,
@@ -12,7 +13,8 @@ import {
   MessageCircle,
   Phone,
   ShieldCheck,
-  UserRound,
+  TrendingDown,
+  UnlockKeyhole,
 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -28,6 +30,7 @@ import {
 } from "@/components/market/VehicleDetailActions";
 import { VehicleGallery } from "@/components/market/VehicleGallery";
 import { ViewTracker } from "@/components/market/ViewTracker";
+import { MotionSection } from "@/components/motion/MotionPrimitives";
 import {
   Badge,
   Card,
@@ -36,6 +39,7 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
+  focusRingClass,
   ModerationStatusBadge,
   VehicleStatusBadge,
 } from "@/components/ui";
@@ -79,12 +83,18 @@ export default async function VehicleDetailPage({
       <ViewTracker vehicleId={detail.id} />
 
       {/* Breadcrumb */}
-      <nav aria-label="面包屑" className="mb-5 flex items-center gap-1.5 text-sm text-muted">
-        <Link href="/" className="inline-flex items-center gap-1 rounded hover:text-brand">
+      <nav aria-label="面包屑" className="mb-6 flex min-w-0 items-center gap-2 text-sm text-muted">
+        <Link
+          href="/"
+          className={cn(
+            "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border/80 bg-white/80 px-3 py-1 font-medium text-ink shadow-[0_1px_2px_rgba(1,5,68,0.05)] transition-colors hover:border-iris/30 hover:text-brand",
+            focusRingClass,
+          )}
+        >
           <ArrowLeft aria-hidden="true" className="size-4" />
           市场大厅
         </Link>
-        <ChevronRight aria-hidden="true" className="size-3.5" />
+        <ChevronRight aria-hidden="true" className="size-3.5 shrink-0" />
         <span className="truncate text-ink">
           {detail.brand} {detail.model}
         </span>
@@ -92,14 +102,15 @@ export default async function VehicleDetailPage({
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
         {/* Gallery */}
-        <div className="lg:col-start-1 lg:row-start-1">
+        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
           <VehicleGallery images={detail.images} title={detail.title} />
         </div>
 
         {/* Sticky summary + seller */}
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
-          <Card>
-            <CardHeader className="gap-3 pb-4">
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
+          <Card className="relative overflow-hidden">
+            <div aria-hidden="true" className="xj-hairline h-0.5 w-full" />
+            <CardHeader className="gap-3 pt-5 pb-4">
               <div className="flex flex-wrap items-center gap-2">
                 <VehicleStatusBadge status={detail.status} />
                 {detail.moderationStatus !== "APPROVED" ? (
@@ -109,8 +120,10 @@ export default async function VehicleDetailPage({
                   <Badge variant="accent">{LICENSE_TYPE_LABELS.GREEN_PLATE}</Badge>
                 ) : null}
               </div>
-              <div className="space-y-1">
-                <h1 className="text-2xl leading-snug font-semibold text-ink">{detail.title}</h1>
+              <div className="space-y-1.5">
+                <h1 className="text-2xl leading-snug font-semibold tracking-[-0.02em] text-ink">
+                  {detail.title}
+                </h1>
                 <p className="text-sm text-muted">
                   {detail.brand} {detail.model} · 发布于{" "}
                   <span className="tabular-nums">{formatDateTimeShanghai(detail.createdAt)}</span>
@@ -118,17 +131,18 @@ export default async function VehicleDetailPage({
               </div>
             </CardHeader>
 
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
+            <CardContent className="space-y-5">
+              <div className="space-y-2.5 rounded-2xl border border-iris/10 bg-gradient-to-br from-iris/[0.05] via-white to-orchid/[0.06] p-4">
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <span className="text-3xl font-semibold tracking-tight text-ink tabular-nums">
+                  <span className="text-[34px] leading-none font-semibold tracking-[-0.03em] text-brand tabular-nums">
                     {formatPrice(detail.askingPrice)}
                   </span>
                   <span className="text-sm text-muted line-through tabular-nums">
                     原价 {formatPrice(detail.originalPrice)}
                   </span>
                   {discount !== null && discount > 0 ? (
-                    <span className="text-sm font-medium text-accent tabular-nums">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent-strong tabular-nums">
+                      <TrendingDown aria-hidden="true" className="size-3" />
                       较原价降 {discount.toFixed(1)}%
                     </span>
                   ) : null}
@@ -153,7 +167,7 @@ export default async function VehicleDetailPage({
                 </div>
               </div>
 
-              <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border">
+              <dl className="grid grid-cols-2 gap-2">
                 <KeyStat icon={CalendarDays} label="车龄" value={`${detail.ageMonths} 个月`} />
                 <KeyStat
                   icon={BatteryCharging}
@@ -187,97 +201,112 @@ export default async function VehicleDetailPage({
 
         {/* Main column below gallery */}
         <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-start-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>车况与配置</CardTitle>
-              <CardDescription>卖家填写的结构化车况，线下验车时请逐项核对。</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-5">
-              <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
-                <SpecItem label="品牌型号" value={`${detail.brand} ${detail.model}`} />
-                <SpecItem label="购入年份" value={`${detail.purchaseYear} 年`} numeric />
-                <SpecItem label="车龄" value={`${detail.ageMonths} 个月`} numeric />
-                <SpecItem label="电池类型" value={BATTERY_TYPE_LABELS[detail.batteryType]} />
-                <SpecItem label="电池健康度" value={`${detail.batteryHealth}%`} numeric />
-                <SpecItem label="实测续航" value={`${detail.rangeKm} km`} numeric />
-                <SpecItem label="牌照类型" value={LICENSE_TYPE_LABELS[detail.licenseType]} />
-                <SpecItem label="交割校区" value={CAMPUS_ZONE_LABELS[detail.campusZone]} />
-                <SpecItem label="交割地标" value={detail.pickupLandmark} />
-              </dl>
+          <MotionSection as="div">
+            <Card>
+              <CardHeader>
+                <CardTitle>车况与配置</CardTitle>
+                <CardDescription>卖家填写的结构化车况，线下验车时请逐项核对。</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-5">
+                <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
+                  <SpecItem label="品牌型号" value={`${detail.brand} ${detail.model}`} />
+                  <SpecItem label="购入年份" value={`${detail.purchaseYear} 年`} numeric />
+                  <SpecItem label="车龄" value={`${detail.ageMonths} 个月`} numeric />
+                  <SpecItem label="电池类型" value={BATTERY_TYPE_LABELS[detail.batteryType]} />
+                  <SpecItem label="电池健康度" value={`${detail.batteryHealth}%`} numeric />
+                  <SpecItem label="实测续航" value={`${detail.rangeKm} km`} numeric />
+                  <SpecItem label="牌照类型" value={LICENSE_TYPE_LABELS[detail.licenseType]} />
+                  <SpecItem label="交割校区" value={CAMPUS_ZONE_LABELS[detail.campusZone]} />
+                  <SpecItem label="交割地标" value={detail.pickupLandmark} />
+                </dl>
 
-              <div className="space-y-2">
-                <h3 className="text-xs font-medium text-muted">随车配件</h3>
-                {detail.accessories.length > 0 ? (
-                  <ul className="flex flex-wrap gap-1.5">
-                    {detail.accessories.map((item) => (
-                      <li key={item}>
-                        <Badge variant="outline">{item}</Badge>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-sm text-muted">卖家未登记随车配件</p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <h3 className="text-xs font-medium text-muted">详细车况说明</h3>
-                <p className="text-sm leading-relaxed whitespace-pre-line text-ink">
-                  {detail.description || "卖家暂未填写详细说明。"}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="space-y-1">
-                  <CardTitle>同类车价格位置</CardTitle>
-                  <CardDescription>
-                    以近期同类车辆的挂牌 / 成交价为参照，展示最低 ~ Q1 ~ 中位 ~ Q3 ~ 最高区间。
-                  </CardDescription>
+                <div className="space-y-2">
+                  <h3 className="text-xs font-medium text-muted">随车配件</h3>
+                  {detail.accessories.length > 0 ? (
+                    <ul className="flex flex-wrap gap-1.5">
+                      {detail.accessories.map((item) => (
+                        <li key={item}>
+                          <Badge variant="outline">{item}</Badge>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-sm text-muted">卖家未登记随车配件</p>
+                  )}
                 </div>
-                <Badge variant="neutral" className="tabular-nums">
-                  {PRICE_TIER_LABELS[detail.priceReference.tier]} · n=
-                  {detail.priceReference.sampleSize}
-                </Badge>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <PricePositionChart
-                reference={detail.priceReference}
-                askingPrice={detail.askingPrice}
-              />
-            </CardContent>
-          </Card>
 
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <ClipboardCheck aria-hidden="true" className="size-4 text-brand" />
-                <CardTitle>西浦线下验车与交割清单</CardTitle>
-              </div>
-              <CardDescription>
-                建议在白天、于校内公开地标完成交割，以下 5 项逐一确认后再付款。
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ol className="divide-y divide-border rounded-lg border border-border">
-                {HANDOVER_CHECKLIST_ITEMS.map((item, index) => (
-                  <li key={item.id} className="flex gap-3 px-4 py-3">
-                    <span className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-brand/8 text-xs font-semibold text-brand tabular-nums">
-                      {index + 1}
-                    </span>
-                    <div className="space-y-0.5">
-                      <p className="text-sm font-medium text-ink">{item.title}</p>
-                      <p className="text-sm leading-relaxed text-muted">{item.detail}</p>
+                <div className="space-y-2">
+                  <h3 className="text-xs font-medium text-muted">详细车况说明</h3>
+                  <p className="rounded-xl border border-border/70 bg-canvas/60 px-4 py-3 text-sm leading-relaxed whitespace-pre-line text-ink">
+                    {detail.description || "卖家暂未填写详细说明。"}
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </MotionSection>
+
+          <MotionSection as="div">
+            <Card>
+              <CardHeader>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <ChartNoAxesColumn aria-hidden="true" className="size-4 text-iris" />
+                      <CardTitle>同类车价格位置</CardTitle>
                     </div>
-                  </li>
-                ))}
-              </ol>
-            </CardContent>
-          </Card>
+                    <CardDescription>
+                      以近期同类车辆的挂牌 / 成交价为参照，展示最低 ~ Q1 ~ 中位 ~ Q3 ~ 最高区间。
+                    </CardDescription>
+                  </div>
+                  <Badge variant="neutral" className="tabular-nums">
+                    {PRICE_TIER_LABELS[detail.priceReference.tier]} · n=
+                    {detail.priceReference.sampleSize}
+                  </Badge>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <PricePositionChart
+                  reference={detail.priceReference}
+                  askingPrice={detail.askingPrice}
+                />
+              </CardContent>
+            </Card>
+          </MotionSection>
+
+          <MotionSection as="div">
+            <Card>
+              <CardHeader>
+                <div className="flex items-center gap-2">
+                  <ClipboardCheck aria-hidden="true" className="size-4 text-iris" />
+                  <CardTitle>西浦线下验车与交割清单</CardTitle>
+                </div>
+                <CardDescription>
+                  建议在白天、于校内公开地标完成交割，以下 5 项逐一确认后再付款。
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ol className="relative space-y-1">
+                  {HANDOVER_CHECKLIST_ITEMS.map((item, index) => (
+                    <li key={item.id} className="relative flex gap-4 rounded-xl px-2 py-3 transition-colors hover:bg-canvas/70">
+                      {index < HANDOVER_CHECKLIST_ITEMS.length - 1 ? (
+                        <span
+                          aria-hidden="true"
+                          className="absolute top-11 bottom-[-8px] left-[23px] w-px bg-gradient-to-b from-iris/30 to-transparent"
+                        />
+                      ) : null}
+                      <span className="relative inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand to-iris text-xs font-semibold text-white shadow-[0_6px_14px_-6px_rgba(109,40,217,0.7)] tabular-nums">
+                        {index + 1}
+                      </span>
+                      <div className="space-y-0.5 pt-1">
+                        <p className="text-sm font-medium text-ink">{item.title}</p>
+                        <p className="text-sm leading-relaxed text-muted">{item.detail}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </CardContent>
+            </Card>
+          </MotionSection>
         </div>
       </div>
     </div>
@@ -302,22 +331,27 @@ function KeyStat({
   numeric?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-0.5 bg-surface px-3 py-2.5">
-      <dt className="flex items-center gap-1 text-xs text-muted">
-        <Icon aria-hidden="true" className="size-3.5" />
-        {label}
-      </dt>
-      <dd className={cn("text-sm font-semibold text-ink", numeric && "tabular-nums")}>
-        {value}
-        {hint ? <span className="ml-1 text-xs font-normal text-muted">{hint}</span> : null}
-      </dd>
+    <div className="flex items-start gap-2.5 rounded-xl border border-border/70 bg-white px-3 py-2.5">
+      <span
+        aria-hidden="true"
+        className="mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-iris/[0.07] text-iris"
+      >
+        <Icon className="size-3.5" />
+      </span>
+      <div className="min-w-0">
+        <dt className="text-xs text-muted">{label}</dt>
+        <dd className={cn("text-sm font-semibold text-ink", numeric && "tabular-nums")}>
+          {value}
+          {hint ? <span className="ml-1 text-xs font-normal text-muted">{hint}</span> : null}
+        </dd>
+      </div>
     </div>
   );
 }
 
 function SpecItem({ label, value, numeric = false }: { label: string; value: string; numeric?: boolean }) {
   return (
-    <div className="min-w-0 space-y-0.5">
+    <div className="min-w-0 space-y-0.5 rounded-xl bg-canvas/70 px-3 py-2.5">
       <dt className="text-xs text-muted">{label}</dt>
       <dd className={cn("font-medium break-words text-ink", numeric && "tabular-nums")}>{value}</dd>
     </div>
@@ -327,13 +361,19 @@ function SpecItem({ label, value, numeric = false }: { label: string; value: str
 function SellerCard({ detail }: { detail: VehicleDetailDto }) {
   const { seller, viewer } = detail;
   const contact = viewer.unlockedContact;
+  const initial = seller.name.trim().charAt(0) || "西";
 
   return (
     <Card>
       <CardHeader className="pb-4">
         <div className="flex items-center gap-3">
-          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-canvas text-muted ring-1 ring-border">
-            <UserRound aria-hidden="true" className="size-5" />
+          <span
+            aria-hidden="true"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-[conic-gradient(from_200deg,#010544,#6d28d9,#ce57c1,#0d9488,#010544)] p-[2px]"
+          >
+            <span className="inline-flex size-full items-center justify-center rounded-full bg-brand text-sm font-semibold text-white">
+              {initial}
+            </span>
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -352,20 +392,21 @@ function SellerCard({ detail }: { detail: VehicleDetailDto }) {
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        <dl className="grid grid-cols-2 divide-x divide-border rounded-lg border border-border">
-          <div className="px-3 py-2 text-center">
+        <dl className="grid grid-cols-2 gap-2">
+          <div className="rounded-xl bg-canvas/70 px-3 py-2.5 text-center">
             <dt className="text-xs text-muted">在售车辆</dt>
-            <dd className="text-lg font-semibold text-ink tabular-nums">{seller.listedCount}</dd>
+            <dd className="text-xl font-semibold tracking-tight text-brand tabular-nums">{seller.listedCount}</dd>
           </div>
-          <div className="px-3 py-2 text-center">
+          <div className="rounded-xl bg-canvas/70 px-3 py-2.5 text-center">
             <dt className="text-xs text-muted">已成交</dt>
-            <dd className="text-lg font-semibold text-ink tabular-nums">{seller.soldCount}</dd>
+            <dd className="text-xl font-semibold tracking-tight text-brand tabular-nums">{seller.soldCount}</dd>
           </div>
         </dl>
 
         {contact ? (
-          <div className="space-y-2 rounded-lg border border-accent/20 bg-accent/8 p-3">
-            <p className="text-xs font-medium text-accent">
+          <div className="space-y-2 rounded-xl border border-accent/25 bg-gradient-to-br from-accent/[0.08] to-[#2dd4bf]/[0.06] p-3.5">
+            <p className="flex items-center gap-1.5 text-xs font-medium text-accent-strong">
+              <UnlockKeyhole aria-hidden="true" className="size-3.5" />
               {viewer.isOwner ? "你的联系方式（买家在预约被接受后可见）" : "联系方式已解锁"}
             </p>
             <dl className="space-y-1.5 text-sm">
@@ -388,8 +429,8 @@ function SellerCard({ detail }: { detail: VehicleDetailDto }) {
             </dl>
           </div>
         ) : (
-          <div className="flex gap-2.5 rounded-lg border border-dashed border-border bg-canvas px-3 py-2.5">
-            <LockKeyhole aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted" />
+          <div className="flex gap-2.5 rounded-xl border border-dashed border-iris/25 bg-iris/[0.03] px-3 py-2.5">
+            <LockKeyhole aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-iris" />
             <p className="text-xs leading-relaxed text-muted">
               发起预约并由卖家确认后解锁校内联系方式（微信 / 手机号），平台不公开展示个人信息。
             </p>

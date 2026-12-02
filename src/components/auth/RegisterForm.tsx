@@ -158,13 +158,14 @@ export function RegisterForm() {
   const contactGroupError = fieldErrors.contact;
 
   return (
-    <Card>
+    <Card className="relative overflow-hidden">
+      <div aria-hidden="true" className="xj-hairline h-0.5 w-full" />
       <form noValidate onSubmit={handleSubmit}>
-        <CardContent className="flex flex-col gap-6 pt-5">
+        <CardContent className="flex flex-col gap-6 pt-6">
           {formError ? (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-lg border border-danger/20 bg-danger/8 px-3 py-2.5 text-sm text-danger"
+              className="flex items-start gap-2 rounded-xl border border-danger/20 bg-danger/8 px-3 py-2.5 text-sm text-danger"
             >
               <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
               <span>{formError}</span>
@@ -182,11 +183,11 @@ export function RegisterForm() {
                   <label
                     key={option.value}
                     className={cn(
-                      "relative flex cursor-pointer gap-3 rounded-xl border p-4 transition-colors",
-                      "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand",
+                      "relative flex cursor-pointer gap-3 overflow-hidden rounded-2xl border p-4 transition-[border-color,background-color,box-shadow,transform] duration-200 active:scale-[0.99]",
+                      "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-iris",
                       checked
-                        ? "border-brand bg-brand/8"
-                        : "border-border bg-surface hover:border-brand/30 hover:bg-canvas",
+                        ? "border-iris/40 bg-gradient-to-br from-iris/[0.07] via-white to-orchid/[0.07] shadow-[0_12px_28px_-18px_rgba(109,40,217,0.7)]"
+                        : "border-border bg-surface hover:border-iris/30 hover:bg-canvas",
                     )}
                   >
                     <input
@@ -200,8 +201,10 @@ export function RegisterForm() {
                     <span
                       aria-hidden="true"
                       className={cn(
-                        "inline-flex size-9 shrink-0 items-center justify-center rounded-lg ring-1",
-                        checked ? "bg-brand text-white ring-brand" : "bg-canvas text-muted ring-border",
+                        "inline-flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 transition-colors",
+                        checked
+                          ? "bg-gradient-to-br from-brand to-iris text-white ring-transparent shadow-[0_6px_14px_-6px_rgba(1,5,68,0.6)]"
+                          : "bg-canvas text-muted ring-border",
                       )}
                     >
                       <Icon className="size-4" strokeWidth={1.75} />
@@ -215,8 +218,8 @@ export function RegisterForm() {
                     <span
                       aria-hidden="true"
                       className={cn(
-                        "absolute top-3 right-3 inline-flex size-4 items-center justify-center rounded-full border",
-                        checked ? "border-brand bg-brand text-white" : "border-border bg-surface",
+                        "absolute top-3 right-3 inline-flex size-5 items-center justify-center rounded-full border transition-colors",
+                        checked ? "border-transparent bg-gradient-to-br from-iris to-orchid text-white" : "border-border bg-surface",
                       )}
                     >
                       {checked ? <Check className="size-3" strokeWidth={3} /> : null}
@@ -251,7 +254,7 @@ export function RegisterForm() {
                 aria-live="polite"
                 className={cn(
                   "flex items-start gap-1.5 text-xs leading-5",
-                  xjtluVerified ? "text-accent" : "text-muted",
+                  xjtluVerified ? "text-accent-strong" : "text-muted",
                 )}
               >
                 {xjtluVerified ? (
@@ -356,8 +359,8 @@ export function RegisterForm() {
           {isSeller ? (
             <fieldset
               className={cn(
-                "flex flex-col gap-4 rounded-xl border p-4",
-                contactGroupError ? "border-danger/40" : "border-border bg-canvas",
+                "flex flex-col gap-4 rounded-2xl border p-4",
+                contactGroupError ? "border-danger/40" : "border-orchid/20 bg-gradient-to-br from-orchid/[0.04] to-iris/[0.04]",
               )}
               aria-describedby={contactGroupError ? id("contact-error") : id("contact-hint")}
             >
@@ -410,12 +413,12 @@ export function RegisterForm() {
             已有账号？
             <Link
               href="/login"
-              className={cn("ml-1 rounded font-medium text-brand hover:underline", focusRingClass)}
+              className={cn("ml-1 rounded font-medium text-iris hover:text-brand hover:underline", focusRingClass)}
             >
               直接登录
             </Link>
           </p>
-          <Button type="submit" loading={submitting} loadingText="注册中…" className="sm:min-w-40">
+          <Button type="submit" size="lg" loading={submitting} loadingText="注册中…" className="sm:min-w-44">
             {isSeller ? "注册并进入卖家工作台" : "注册并进入市场"}
             {submitting ? null : <ArrowRight aria-hidden="true" />}
           </Button>

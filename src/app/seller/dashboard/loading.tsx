@@ -10,11 +10,11 @@ function ChartCardSkeleton({ chartHeight, className }: { chartHeight: string; cl
             <Skeleton className="h-5 w-40" />
             <Skeleton className="h-4 w-72 max-w-full" />
           </div>
-          <Skeleton className="h-5 w-16 rounded-md" />
+          <Skeleton className="h-5 w-16 rounded-full" />
         </div>
       </CardHeader>
       <CardContent>
-        <Skeleton className={cn("w-full rounded-lg", chartHeight)} />
+        <Skeleton className={cn("w-full rounded-xl", chartHeight)} />
       </CardContent>
     </Card>
   );
@@ -33,8 +33,8 @@ export default function SellerDashboardLoading() {
 
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="space-y-2">
-          <Skeleton className="h-3 w-32" />
-          <Skeleton className="h-9 w-56" />
+          <Skeleton className="h-5 w-48 rounded-full" />
+          <Skeleton className="h-10 w-56" />
           <Skeleton className="h-4 w-80 max-w-full" />
         </div>
         <div className="flex flex-col items-start gap-2 lg:items-end">
@@ -72,7 +72,7 @@ export default function SellerDashboardLoading() {
             <Skeleton className="h-8 w-24 rounded-lg" />
           </div>
         </CardHeader>
-        <div className="overflow-hidden border-t border-border">
+        <div className="overflow-hidden rounded-b-2xl border-t border-border/70">
           <div className="flex h-11 items-center gap-6 bg-canvas px-3">
             {Array.from({ length: 6 }, (_, i) => (
               <Skeleton key={i} className={cn("h-3", i === 0 ? "w-40" : "w-16")} />

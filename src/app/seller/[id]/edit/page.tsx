@@ -2,6 +2,7 @@ import { ArrowLeft, LockKeyhole } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { MotionSection } from "@/components/motion/MotionPrimitives";
 import { SellerRoleBoundary } from "@/components/seller/SellerWorkbenchClient";
 import { VehicleForm } from "@/components/seller/VehicleForm";
 import {
@@ -62,12 +63,13 @@ export default async function EditVehiclePage({
 
   if (vehicle.status === "RESERVED" || vehicle.status === "SOLD") {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-        <Card>
-          <CardHeader className="gap-3">
+      <MotionSection as="div" trigger="mount" className="mx-auto max-w-2xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+        <Card className="relative overflow-hidden">
+          <div aria-hidden="true" className="xj-hairline h-0.5 w-full" />
+          <CardHeader className="gap-3 pt-6">
             <span
               aria-hidden="true"
-              className="inline-flex size-11 items-center justify-center rounded-full bg-canvas text-muted ring-1 ring-border"
+              className="inline-flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-iris/10 to-orchid/10 text-iris ring-1 ring-iris/15"
             >
               <LockKeyhole className="size-5" />
             </span>
@@ -90,27 +92,31 @@ export default async function EditVehiclePage({
             </Link>
           </CardContent>
         </Card>
-      </div>
+      </MotionSection>
     );
   }
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-      <div className="space-y-2">
+      <MotionSection as="div" trigger="mount" className="space-y-3">
         <Link
           href="/seller"
-          className="inline-flex items-center gap-1 rounded text-sm text-muted hover:text-brand"
+          className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-white/80 px-3 py-1 text-sm font-medium text-ink shadow-[0_1px_2px_rgba(1,5,68,0.05)] transition-colors hover:border-iris/30 hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-iris"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
           卖家工作台
         </Link>
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold text-ink">编辑车辆</h1>
+        <div className="space-y-2">
+          <p className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">
+            <span aria-hidden="true" className="h-px w-6 bg-gradient-to-r from-orchid to-iris" />
+            Edit listing · 编辑车辆
+          </p>
+          <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-ink sm:text-[32px]">编辑车辆</h1>
           <p className="text-sm text-muted">
             修改价格后将重新与同类车比较；明显偏离参考区间的价格会进入管理员核查。
           </p>
         </div>
-      </div>
+      </MotionSection>
       <VehicleForm mode="edit" initial={vehicle} />
     </div>
   );

@@ -34,6 +34,15 @@ import { useRouter } from "next/navigation";
 import { useId, useState, type KeyboardEvent } from "react";
 import { VehiclePhotoPlaceholder } from "@/components/market/VehicleCard";
 import {
+  AnimatedNumber,
+  FadeInItem,
+  FadeInStagger,
+  MotionSection,
+  Reveal,
+  SlidingTabPill,
+  SpotlightCard,
+} from "@/components/motion/MotionPrimitives";
+import {
   Badge,
   Button,
   buttonVariants,
@@ -74,7 +83,7 @@ function ErrorBanner({ error }: { error: ActionError }) {
   return (
     <div
       role="alert"
-      className="flex items-start gap-2 rounded-lg border border-danger/20 bg-danger/8 px-3 py-2 text-xs leading-relaxed text-danger"
+      className="flex items-start gap-2 rounded-xl border border-danger/20 bg-danger/8 px-3 py-2 text-xs leading-relaxed text-danger"
     >
       <CircleX aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
       <div>
@@ -122,12 +131,13 @@ export function SellerRoleBoundary({ activeRole, isSeller, isAdmin }: SellerRole
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-      <Card>
-        <CardHeader className="gap-3">
+    <MotionSection as="div" trigger="mount" className="mx-auto max-w-2xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+      <Card className="relative overflow-hidden">
+        <div aria-hidden="true" className="xj-hairline h-0.5 w-full" />
+        <CardHeader className="gap-3 pt-6">
           <span
             aria-hidden="true"
-            className="inline-flex size-11 items-center justify-center rounded-full bg-warning/8 text-warning ring-1 ring-warning/25"
+            className="inline-flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-warning/15 to-orchid/10 text-warning ring-1 ring-warning/20"
           >
             {adminView ? <ShieldCheck className="size-5" /> : <TriangleAlert className="size-5" />}
           </span>
@@ -179,13 +189,13 @@ export function SellerRoleBoundary({ activeRole, isSeller, isAdmin }: SellerRole
               </Link>
             </>
           )}
-          <Link href="/" className="inline-flex items-center gap-1 text-sm text-brand hover:underline">
+          <Link href="/" className="inline-flex items-center gap-1 text-sm text-iris hover:text-brand hover:underline">
             返回市场大厅
             <ArrowRight aria-hidden="true" className="size-3.5" />
           </Link>
         </CardContent>
       </Card>
-    </div>
+    </MotionSection>
   );
 }
 
@@ -210,6 +220,12 @@ export function SellerWorkbenchClient({ workspace }: { workspace: SellerWorkspac
     summary.pendingReservationCount > 0 ? "reservations" : "vehicles",
   );
   const [filter, setFilter] = useState<FilterKey>("ALL");
+  const [panelTouched, setPanelTouched] = useState(false);
+
+  function selectTab(next: TabKey) {
+    setTab(next);
+    setPanelTouched(true);
+  }
 
   const countFor = (key: FilterKey) => {
     const statuses = FILTERS.find((f) => f.key === key)?.statuses;
@@ -237,15 +253,19 @@ export function SellerWorkbenchClient({ workspace }: { workspace: SellerWorkspac
     if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
     event.preventDefault();
     const next: TabKey = tab === "reservations" ? "vehicles" : "reservations";
-    setTab(next);
+    selectTab(next);
     document.getElementById(`${tabsId}-tab-${next}`)?.focus();
   }
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold text-ink">卖家工作台</h1>
+      <MotionSection as="div" trigger="mount" className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-2">
+          <p className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">
+            <span aria-hidden="true" className="h-px w-6 bg-gradient-to-r from-orchid to-iris" />
+            Seller Workspace · 卖家视角
+          </p>
+          <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-ink sm:text-[32px]">卖家工作台</h1>
           <p className="text-sm text-muted">处理买家预约、管理在售车辆；接受预约后才会向买家解锁你的联系方式。</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -258,35 +278,56 @@ export function SellerWorkbenchClient({ workspace }: { workspace: SellerWorkspac
             发布闲置电动车
           </Link>
         </div>
-      </div>
+      </MotionSection>
 
-      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5" aria-label="车辆与预约概览">
+      <FadeInStagger
+        as="ul"
+        className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5"
+        aria-label="车辆与预约概览"
+      >
         {kpis.map((kpi) => {
           const Icon = kpi.icon;
           return (
-            <li key={kpi.label}>
-              <Card className="h-full px-4 py-3.5">
-                <p className="flex items-center gap-1.5 text-xs text-muted">
-                  <Icon aria-hidden="true" className="size-3.5" />
-                  {kpi.label}
-                </p>
-                <p
-                  className={cn(
-                    "mt-1 text-2xl font-semibold text-ink tabular-nums sm:text-3xl",
-                    kpi.tone === "warning" && "text-warning",
-                    kpi.tone === "accent" && "text-accent",
-                  )}
-                >
-                  {kpi.value}
-                </p>
-                <p className="mt-0.5 text-xs text-muted">{kpi.hint}</p>
-              </Card>
-            </li>
+            <FadeInItem as="li" key={kpi.label} className="flex">
+              <SpotlightCard className="flex w-full">
+                <Card className="h-full w-full px-4 py-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-medium text-muted">{kpi.label}</p>
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "inline-flex size-7 items-center justify-center rounded-lg ring-1",
+                        kpi.tone === "warning"
+                          ? "bg-warning/10 text-warning ring-warning/15"
+                          : kpi.tone === "accent"
+                            ? "bg-accent/10 text-accent-strong ring-accent/15"
+                            : "bg-iris/[0.07] text-iris ring-iris/10",
+                      )}
+                    >
+                      <Icon className="size-3.5" />
+                    </span>
+                  </div>
+                  <AnimatedNumber
+                    value={kpi.value}
+                    className={cn(
+                      "mt-2 block text-[28px] leading-none font-semibold tracking-[-0.03em] text-brand sm:text-[32px]",
+                      kpi.tone === "warning" && "text-warning",
+                      kpi.tone === "accent" && "text-accent-strong",
+                    )}
+                  />
+                  <p className="mt-2 text-xs text-muted">{kpi.hint}</p>
+                </Card>
+              </SpotlightCard>
+            </FadeInItem>
           );
         })}
-      </ul>
+      </FadeInStagger>
 
-      <div role="tablist" aria-label="卖家工作台" className="flex gap-1 border-b border-border">
+      <div
+        role="tablist"
+        aria-label="卖家工作台"
+        className="relative isolate inline-flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-border/80 bg-white/70 p-1 shadow-[0_1px_2px_rgba(1,5,68,0.04)] backdrop-blur"
+      >
         {tabs.map((t) => {
           const selected = tab === t.key;
           return (
@@ -298,32 +339,41 @@ export function SellerWorkbenchClient({ workspace }: { workspace: SellerWorkspac
               aria-selected={selected}
               aria-controls={`${tabsId}-panel-${t.key}`}
               tabIndex={selected ? 0 : -1}
-              onClick={() => setTab(t.key)}
+              onClick={() => selectTab(t.key)}
               onKeyDown={onTabKeyDown}
               className={cn(
-                "-mb-px inline-flex h-11 items-center gap-2 rounded-t-lg border-b-2 px-3 text-sm font-medium transition-colors",
+                "relative inline-flex h-10 shrink-0 items-center rounded-xl px-4 text-sm font-medium transition-colors duration-200",
                 focusRingClass,
-                selected ? "border-brand text-brand" : "border-transparent text-muted hover:text-ink",
+                selected ? "text-brand" : "text-muted hover:text-ink",
               )}
             >
-              {t.key === "reservations" ? (
-                <CalendarClock aria-hidden="true" className="size-4" />
-              ) : (
-                <CarFront aria-hidden="true" className="size-4" />
-              )}
-              {t.label}
-              <span
-                className={cn(
-                  "rounded-md px-1.5 text-xs tabular-nums",
-                  t.highlight
-                    ? "bg-warning/8 text-warning ring-1 ring-warning/25"
-                    : selected
-                      ? "bg-brand/8 text-brand"
-                      : "bg-canvas text-muted",
+              {selected ? (
+                <SlidingTabPill
+                  layoutId={`${tabsId}-tab-pill`}
+                  radius={12}
+                  className="z-0 bg-white shadow-[0_1px_2px_rgba(1,5,68,0.1),0_8px_20px_-10px_rgba(109,40,217,0.5)] ring-1 ring-border/80"
+                />
+              ) : null}
+              <span className="relative z-10 inline-flex items-center gap-2">
+                {t.key === "reservations" ? (
+                  <CalendarClock aria-hidden="true" className="size-4" />
+                ) : (
+                  <CarFront aria-hidden="true" className="size-4" />
                 )}
-              >
-                {t.count}
-                {t.key === "reservations" ? <span className="sr-only"> 条待处理</span> : null}
+                {t.label}
+                <span
+                  className={cn(
+                    "rounded-full px-1.5 text-xs tabular-nums",
+                    t.highlight
+                      ? "bg-warning/10 text-warning ring-1 ring-warning/25"
+                      : selected
+                        ? "bg-iris/[0.08] text-iris"
+                        : "bg-canvas text-muted",
+                  )}
+                >
+                  {t.count}
+                  {t.key === "reservations" ? <span className="sr-only"> 条待处理</span> : null}
+                </span>
               </span>
             </button>
           );
@@ -337,49 +387,70 @@ export function SellerWorkbenchClient({ workspace }: { workspace: SellerWorkspac
           aria-labelledby={`${tabsId}-tab-reservations`}
           className="space-y-4"
         >
-          <div className="flex flex-wrap gap-2" role="group" aria-label="按状态筛选">
-            {FILTERS.map((f) => (
-              <button
-                key={f.key}
-                type="button"
-                aria-pressed={filter === f.key}
-                onClick={() => setFilter(f.key)}
-                className={cn(
-                  "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
-                  focusRingClass,
-                  filter === f.key
-                    ? "border-brand/25 bg-brand/8 text-brand"
-                    : "border-border bg-surface text-muted hover:text-ink",
-                )}
-              >
-                {f.label}
-                <span className="tabular-nums">{countFor(f.key)}</span>
-              </button>
-            ))}
+          <div
+            className="relative isolate inline-flex max-w-full flex-wrap gap-1 rounded-2xl border border-border/80 bg-white/60 p-1"
+            role="group"
+            aria-label="按状态筛选"
+          >
+            {FILTERS.map((f) => {
+              const pressed = filter === f.key;
+              return (
+                <button
+                  key={f.key}
+                  type="button"
+                  aria-pressed={pressed}
+                  onClick={() => {
+                    setFilter(f.key);
+                    setPanelTouched(true);
+                  }}
+                  className={cn(
+                    "relative inline-flex h-8 items-center rounded-xl px-3 text-xs font-medium transition-colors duration-200",
+                    focusRingClass,
+                    pressed ? "text-white" : "text-muted hover:text-ink",
+                  )}
+                >
+                  {pressed ? (
+                    <SlidingTabPill
+                      layoutId={`${tabsId}-filter-pill`}
+                      radius={12}
+                      className="z-0 bg-[linear-gradient(180deg,#121a78,#010544)] shadow-[0_6px_14px_-8px_rgba(1,5,68,0.8)]"
+                    />
+                  ) : null}
+                  <span className="relative z-10 inline-flex items-center gap-1.5">
+                    {f.label}
+                    <span className={cn("tabular-nums", pressed ? "text-white/70" : "text-muted/80")}>
+                      {countFor(f.key)}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
-          {reservations.length === 0 ? (
-            <EmptyState
-              icon={Inbox}
-              title="还没有收到预约"
-              description="买家在车辆详情页发起预约后会出现在这里。完善车况描述与清晰照片能提高预约率。"
-              action={
-                <Link href="/seller/new" className={buttonVariants({ variant: "outline" })}>
-                  再发布一辆
-                </Link>
-              }
-            />
-          ) : visibleReservations.length === 0 ? (
-            <EmptyState size="compact" title="该状态下暂无预约" description="切换其他筛选条件查看。" />
-          ) : (
-            <ul className="grid gap-4 lg:grid-cols-2">
-              {visibleReservations.map((r) => (
-                <li key={r.id}>
-                  <SellerReservationCard reservation={r} />
-                </li>
-              ))}
-            </ul>
-          )}
+          <Reveal key={`reservations-${filter}`} active={panelTouched}>
+            {reservations.length === 0 ? (
+              <EmptyState
+                icon={Inbox}
+                title="还没有收到预约"
+                description="买家在车辆详情页发起预约后会出现在这里。完善车况描述与清晰照片能提高预约率。"
+                action={
+                  <Link href="/seller/new" className={buttonVariants({ variant: "outline" })}>
+                    再发布一辆
+                  </Link>
+                }
+              />
+            ) : visibleReservations.length === 0 ? (
+              <EmptyState size="compact" title="该状态下暂无预约" description="切换其他筛选条件查看。" />
+            ) : (
+              <ul className="grid gap-4 lg:grid-cols-2">
+                {visibleReservations.map((r) => (
+                  <li key={r.id}>
+                    <SellerReservationCard reservation={r} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Reveal>
         </section>
       ) : (
         <section
@@ -387,27 +458,29 @@ export function SellerWorkbenchClient({ workspace }: { workspace: SellerWorkspac
           role="tabpanel"
           aria-labelledby={`${tabsId}-tab-vehicles`}
         >
-          {vehicles.length === 0 ? (
-            <EmptyState
-              icon={CarFront}
-              title="还没有发布车辆"
-              description="上传实拍照片并填写车况，系统会根据同类成交数据给出定价建议。"
-              action={
-                <Link href="/seller/new" className={buttonVariants({ variant: "primary" })}>
-                  <Plus aria-hidden="true" />
-                  发布闲置电动车
-                </Link>
-              }
-            />
-          ) : (
-            <ul className="space-y-3">
-              {vehicles.map((v) => (
-                <li key={v.id}>
-                  <SellerVehicleRow vehicle={v} />
-                </li>
-              ))}
-            </ul>
-          )}
+          <Reveal active={panelTouched}>
+            {vehicles.length === 0 ? (
+              <EmptyState
+                icon={CarFront}
+                title="还没有发布车辆"
+                description="上传实拍照片并填写车况，系统会根据同类成交数据给出定价建议。"
+                action={
+                  <Link href="/seller/new" className={buttonVariants({ variant: "primary" })}>
+                    <Plus aria-hidden="true" />
+                    发布闲置电动车
+                  </Link>
+                }
+              />
+            ) : (
+              <ul className="space-y-3">
+                {vehicles.map((v) => (
+                  <li key={v.id}>
+                    <SellerVehicleRow vehicle={v} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Reveal>
         </section>
       )}
     </div>
@@ -444,21 +517,31 @@ function SellerReservationCard({ reservation: r }: { reservation: ReservationIte
   }
 
   return (
-    <Card className="h-full">
+    <Card className="h-full transition-shadow duration-300 hover:shadow-[0_1px_2px_rgba(1,5,68,0.05),0_20px_44px_-26px_rgba(109,40,217,0.45)]">
       <div className="flex items-start justify-between gap-3 px-4 pt-4">
-        <div className="min-w-0 space-y-1">
-          <p className="flex flex-wrap items-center gap-1.5 text-sm">
-            <span className="font-semibold text-ink">{r.counterparty.name}</span>
-            {r.counterparty.studentVerified ? (
-              <Badge variant="accent">
-                <ShieldCheck aria-hidden="true" />
-                西浦认证
-              </Badge>
-            ) : (
-              <Badge variant="neutral">未认证</Badge>
-            )}
-          </p>
-          <p className="text-xs text-muted">常用校区 · {CAMPUS_ZONE_LABELS[r.counterparty.campusZone]}</p>
+        <div className="flex min-w-0 items-center gap-3">
+          <span
+            aria-hidden="true"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-[conic-gradient(from_200deg,#010544,#6d28d9,#ce57c1,#0d9488,#010544)] p-[1.5px]"
+          >
+            <span className="inline-flex size-full items-center justify-center rounded-full bg-brand text-xs font-semibold text-white">
+              {r.counterparty.name.trim().charAt(0) || "买"}
+            </span>
+          </span>
+          <div className="min-w-0 space-y-1">
+            <p className="flex flex-wrap items-center gap-1.5 text-sm">
+              <span className="font-semibold text-ink">{r.counterparty.name}</span>
+              {r.counterparty.studentVerified ? (
+                <Badge variant="accent">
+                  <ShieldCheck aria-hidden="true" />
+                  西浦认证
+                </Badge>
+              ) : (
+                <Badge variant="neutral">未认证</Badge>
+              )}
+            </p>
+            <p className="text-xs text-muted">常用校区 · {CAMPUS_ZONE_LABELS[r.counterparty.campusZone]}</p>
+          </div>
         </div>
         <ReservationStatusBadge status={r.status} />
       </div>
@@ -467,18 +550,18 @@ function SellerReservationCard({ reservation: r }: { reservation: ReservationIte
         <Link
           href={`/vehicles/${r.vehicle.id}`}
           className={cn(
-            "flex items-center gap-3 rounded-lg border border-border bg-canvas/60 p-2 transition-colors hover:border-brand/30",
+            "group flex items-center gap-3 rounded-xl border border-border/80 bg-canvas/60 p-2 transition-colors hover:border-iris/30 hover:bg-white",
             focusRingClass,
           )}
         >
-          <span className="aspect-[4/3] w-16 shrink-0 overflow-hidden rounded-md bg-canvas">
+          <span className="aspect-[4/3] w-16 shrink-0 overflow-hidden rounded-lg bg-canvas">
             {r.vehicle.coverImage ? (
               <img
                 src={r.vehicle.coverImage}
                 alt=""
                 loading="lazy"
                 decoding="async"
-                className="size-full object-cover"
+                className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.05]"
               />
             ) : (
               <VehiclePhotoPlaceholder className="size-full [&_svg]:size-6" />
@@ -548,8 +631,8 @@ function SellerReservationCard({ reservation: r }: { reservation: ReservationIte
         ) : null}
 
         {contact ? (
-          <div className="space-y-1.5 rounded-lg border border-accent/20 bg-accent/8 p-3">
-            <p className="flex items-center gap-1 text-xs font-medium text-accent">
+          <div className="space-y-1.5 rounded-xl border border-accent/25 bg-gradient-to-br from-accent/[0.08] to-[#2dd4bf]/[0.05] p-3">
+            <p className="flex items-center gap-1 text-xs font-medium text-accent-strong">
               <UnlockKeyhole aria-hidden="true" className="size-3.5" />
               买家联系方式已解锁 · 锁定至{" "}
               <span className="tabular-nums">{formatDateTimeShanghai(r.expiresAt)}</span>
@@ -573,8 +656,8 @@ function SellerReservationCard({ reservation: r }: { reservation: ReservationIte
             <p className="text-xs text-muted">线下验车后由买家在其工作台确认成交。</p>
           </div>
         ) : r.status !== "PENDING" ? (
-          <p className="flex items-start gap-1.5 rounded-lg border border-dashed border-border bg-canvas px-3 py-2 text-xs text-muted">
-            <LockKeyhole aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+          <p className="flex items-start gap-1.5 rounded-xl border border-dashed border-iris/20 bg-iris/[0.03] px-3 py-2 text-xs text-muted">
+            <LockKeyhole aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-iris" />
             {r.status === "COMPLETED" ? "交易已完成，联系方式已重新隐藏。" : "预约已结束，联系方式保持隐藏。"}
           </p>
         ) : null}
@@ -606,7 +689,7 @@ function SellerReservationCard({ reservation: r }: { reservation: ReservationIte
 
         {error ? <ErrorBanner error={error} /> : null}
         {notice ? (
-          <p role="status" className="flex items-center gap-1.5 text-xs text-accent">
+          <p role="status" className="flex items-center gap-1.5 text-xs text-accent-strong">
             <CircleCheck aria-hidden="true" className="size-3.5" />
             {notice}
           </p>
@@ -662,12 +745,12 @@ function SellerVehicleRow({ vehicle: v }: { vehicle: SellerVehicleItemDto }) {
   }
 
   return (
-    <Card className="overflow-hidden">
+    <Card className="overflow-hidden transition-shadow duration-300 hover:shadow-[0_1px_2px_rgba(1,5,68,0.05),0_20px_44px_-28px_rgba(109,40,217,0.45)]">
       <div className="flex flex-col gap-4 p-4 sm:flex-row">
         <Link
           href={`/vehicles/${v.id}`}
           className={cn(
-            "relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-lg bg-canvas sm:w-40",
+            "group relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-xl bg-canvas sm:w-44",
             focusRingClass,
           )}
         >
@@ -677,7 +760,7 @@ function SellerVehicleRow({ vehicle: v }: { vehicle: SellerVehicleItemDto }) {
               alt={`${v.brand} ${v.model} 封面`}
               loading="lazy"
               decoding="async"
-              className="size-full object-cover"
+              className="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
             />
           ) : (
             <VehiclePhotoPlaceholder className="size-full" />
@@ -693,12 +776,12 @@ function SellerVehicleRow({ vehicle: v }: { vehicle: SellerVehicleItemDto }) {
           </div>
           <Link
             href={`/vehicles/${v.id}`}
-            className="line-clamp-2 rounded text-base leading-snug font-semibold text-ink hover:text-brand"
+            className="line-clamp-2 rounded text-base leading-snug font-semibold tracking-[-0.01em] text-ink hover:text-iris"
           >
             {v.title}
           </Link>
           <p className="flex flex-wrap items-baseline gap-x-2 text-sm text-muted">
-            <span className="text-xl font-semibold text-ink tabular-nums">{formatPrice(v.askingPrice)}</span>
+            <span className="text-xl font-semibold tracking-[-0.02em] text-brand tabular-nums">{formatPrice(v.askingPrice)}</span>
             <span className="text-xs line-through tabular-nums">{formatPrice(v.originalPrice)}</span>
             <span className="text-xs">
               {v.brand} {v.model} · 车龄 <span className="tabular-nums">{v.ageMonths}</span> 个月
@@ -723,7 +806,7 @@ function SellerVehicleRow({ vehicle: v }: { vehicle: SellerVehicleItemDto }) {
           {v.moderationStatus === "PENDING_REVIEW" || v.moderationStatus === "REJECTED" ? (
             <div
               className={cn(
-                "flex items-start gap-2 rounded-lg border px-3 py-2 text-xs leading-relaxed",
+                "flex items-start gap-2 rounded-xl border px-3 py-2 text-xs leading-relaxed",
                 v.moderationStatus === "REJECTED"
                   ? "border-danger/20 bg-danger/8 text-danger"
                   : "border-warning/25 bg-warning/8 text-warning",

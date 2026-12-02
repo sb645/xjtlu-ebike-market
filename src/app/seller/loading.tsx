@@ -13,7 +13,8 @@ export default function SellerWorkbenchLoading() {
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-2">
-          <Skeleton className="h-8 w-36" />
+          <Skeleton className="h-3 w-44" />
+          <Skeleton className="h-9 w-40" />
           <Skeleton className="h-4 w-96 max-w-full" />
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -26,9 +27,12 @@ export default function SellerWorkbenchLoading() {
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         {Array.from({ length: 5 }, (_, i) => (
           <li key={i}>
-            <Card className="h-full gap-1.5 px-4 py-3.5">
-              <Skeleton className="h-3.5 w-20" />
-              <Skeleton className="h-7 w-12" />
+            <Card className="h-full gap-2 px-4 py-4">
+              <div className="flex items-center justify-between">
+                <Skeleton className="h-3.5 w-16" />
+                <Skeleton className="size-7 rounded-lg" />
+              </div>
+              <Skeleton className="h-8 w-12" />
               <Skeleton className="h-3 w-24" />
             </Card>
           </li>
@@ -36,21 +40,21 @@ export default function SellerWorkbenchLoading() {
       </ul>
 
       {/* Tab strip */}
-      <div className="flex gap-1 border-b border-border">
-        <div className="-mb-px flex h-11 items-center gap-2 border-b-2 border-brand/30 px-3">
+      <div className="inline-flex gap-1 rounded-2xl border border-border/80 bg-white/70 p-1">
+        <div className="flex h-10 items-center gap-2 rounded-xl bg-white px-4 shadow-[0_1px_2px_rgba(1,5,68,0.08)] ring-1 ring-border/80">
           <Skeleton className="size-4" />
           <Skeleton className="h-4 w-16" />
         </div>
-        <div className="flex h-11 items-center gap-2 px-3">
+        <div className="flex h-10 items-center gap-2 px-4">
           <Skeleton className="size-4" />
           <Skeleton className="h-4 w-16" />
         </div>
       </div>
 
       <div className="space-y-4">
-        <div className="flex flex-wrap gap-2">
-          {[64, 80, 80, 64].map((w, i) => (
-            <Skeleton key={i} className="h-8 rounded-full" style={{ width: `${w}px` }} />
+        <div className="inline-flex flex-wrap gap-1 rounded-2xl border border-border/80 bg-white/60 p-1">
+          {[64, 80, 80, 96].map((w, i) => (
+            <Skeleton key={i} className="h-8 rounded-xl" style={{ width: `${w}px` }} />
           ))}
         </div>
 
@@ -59,11 +63,14 @@ export default function SellerWorkbenchLoading() {
             <li key={i}>
               <Card className="h-full">
                 <div className="flex items-start justify-between gap-3 px-4 pt-4">
-                  <div className="space-y-1.5">
-                    <Skeleton className="h-4 w-48" />
-                    <Skeleton className="h-3 w-32" />
+                  <div className="flex items-center gap-3">
+                    <Skeleton className="size-9 rounded-full" />
+                    <div className="space-y-1.5">
+                      <Skeleton className="h-4 w-40" />
+                      <Skeleton className="h-3 w-28" />
+                    </div>
                   </div>
-                  <Skeleton className="h-5 w-20 rounded-md" />
+                  <Skeleton className="h-5 w-20 rounded-full" />
                 </div>
                 <div className="space-y-3 px-4 pt-3 pb-4">
                   <div className="grid gap-2 sm:grid-cols-2">

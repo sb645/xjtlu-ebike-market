@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlert, KeyRound } from "lucide-react";
+import { ArrowRight, CircleAlert, KeyRound, LockKeyhole, Mail } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { Button, FieldError, focusRingClass, Input, Label } from "@/components/ui";
@@ -75,13 +75,14 @@ export function AdminLoginForm({ demo = null }: AdminLoginFormProps) {
 
   const emailErr = fieldErrors.email;
   const passwordErr = fieldErrors.password;
+  const demoFilled = demo !== null && email === demo.email && password === demo.password;
 
   return (
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
       {formError ? (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-lg border border-danger/20 bg-danger/8 px-3 py-2.5 text-sm text-danger"
+          className="flex items-start gap-2 rounded-xl border border-danger/20 bg-danger/8 px-3 py-2.5 text-sm text-danger"
         >
           <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           <span>{formError}</span>
@@ -92,18 +93,25 @@ export function AdminLoginForm({ demo = null }: AdminLoginFormProps) {
         <Label htmlFor={id("email")} required>
           管理员邮箱
         </Label>
-        <Input
-          id={id("email")}
-          type="email"
-          autoComplete="username"
-          inputMode="email"
-          placeholder="admin@xjtlu.edu.cn"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          aria-invalid={emailErr ? true : undefined}
-          aria-describedby={emailErr ? id("email-error") : undefined}
-        />
+        <div className="relative">
+          <Mail
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted/70"
+          />
+          <Input
+            id={id("email")}
+            type="email"
+            autoComplete="username"
+            inputMode="email"
+            placeholder="admin@xjtlu.edu.cn"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            aria-invalid={emailErr ? true : undefined}
+            aria-describedby={emailErr ? id("email-error") : undefined}
+            className="h-11 pl-10"
+          />
+        </div>
         <FieldError id={id("email-error")} message={emailErr} />
       </div>
 
@@ -111,33 +119,50 @@ export function AdminLoginForm({ demo = null }: AdminLoginFormProps) {
         <Label htmlFor={id("password")} required>
           密码
         </Label>
-        <Input
-          id={id("password")}
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          aria-invalid={passwordErr ? true : undefined}
-          aria-describedby={passwordErr ? id("password-error") : undefined}
-        />
+        <div className="relative">
+          <LockKeyhole
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted/70"
+          />
+          <Input
+            id={id("password")}
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            aria-invalid={passwordErr ? true : undefined}
+            aria-describedby={passwordErr ? id("password-error") : undefined}
+            className="h-11 pl-10"
+          />
+        </div>
         <FieldError id={id("password-error")} message={passwordErr} />
       </div>
 
       <Button type="submit" size="lg" className="mt-1 w-full" loading={submitting} loadingText="验证中…">
         登录管理后台
+        <ArrowRight aria-hidden="true" />
       </Button>
 
       {demo ? (
         <button
           type="button"
           onClick={fillDemo}
+          aria-pressed={demoFilled}
           className={cn(
-            "flex items-center gap-2.5 rounded-lg border border-dashed border-border bg-canvas px-3 py-2.5 text-left transition-colors hover:border-brand/30",
+            "group flex items-center gap-3 rounded-xl border border-dashed px-3 py-2.5 text-left transition-[border-color,background-color,box-shadow,transform] duration-200 active:scale-[0.98]",
+            demoFilled
+              ? "border-amber-500/50 bg-amber-500/[0.07] shadow-[0_8px_20px_-12px_rgba(217,119,6,0.55)]"
+              : "border-border bg-canvas hover:border-amber-500/40 hover:bg-amber-500/[0.05]",
             focusRingClass,
           )}
         >
-          <KeyRound aria-hidden="true" className="size-4 shrink-0 text-muted" />
+          <span
+            aria-hidden="true"
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#010544] to-[#1e2a8a] text-amber-300 shadow-[0_4px_10px_-4px_rgba(1,5,68,0.5)] ring-1 ring-amber-400/30"
+          >
+            <KeyRound className="size-4" />
+          </span>
           <span className="min-w-0 flex-1">
             <span className="block text-xs font-medium text-ink">
               考核演示：一键填充{demo.label}

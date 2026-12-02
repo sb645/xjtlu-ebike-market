@@ -1,7 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
-  <title>XJTLU E-Bike Platform</title>
-  <rect width="32" height="32" rx="7" fill="#1E3A8A"/>
-  <circle cx="16" cy="16" r="9" stroke="#FFFFFF" stroke-width="2.2"/>
-  <path d="M24.46 19.08 A9 9 0 0 1 19.08 24.46" stroke="#0D9488" stroke-width="2.2" stroke-linecap="round"/>
-  <path d="M17.6 9.4 L11.9 17 H15.6 L14.4 22.6 L20.1 15 H16.4 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="0.6" stroke-linejoin="round"/>
+  <title>XJTLU E-Bike Exchange</title>
+  <defs>
+    <linearGradient id="xj-tile" x1="3" y1="2" x2="29" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#010544"/>
+      <stop offset="0.58" stop-color="#6D28D9"/>
+      <stop offset="1" stop-color="#CE57C1"/>
+    </linearGradient>
+    <linearGradient id="xj-crest" x1="16" y1="5" x2="16" y2="27" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#F5D0FE"/>
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="8" fill="url(#xj-tile)"/>
+  <path d="M16 5.2 L24.6 8.4 V15.3 C24.6 20.4 21 24.5 16 26.6 C11 24.5 7.4 20.4 7.4 15.3 V8.4 Z" fill="#FFFFFF" fill-opacity="0.08" stroke="url(#xj-crest)" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M16 5.2 V9.4 M7.4 8.4 L11.6 10.6 M24.6 8.4 L20.4 10.6" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="1" stroke-linecap="round"/>
+  <path d="M17.5 10.2 L12.5 17 H15.9 L14.7 22.2 L19.8 15.2 H16.5 Z" fill="#FFFFFF"/>
+  <circle cx="23.6" cy="23.4" r="1.6" fill="#2DD4BF"/>
 </svg>

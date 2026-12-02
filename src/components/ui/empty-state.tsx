@@ -28,16 +28,25 @@ export function EmptyState({
       data-slot="empty-state"
       className={cn(
         "flex flex-col items-center justify-center text-center",
-        compact ? "gap-2 px-4 py-8" : "gap-3 rounded-xl border border-dashed border-border bg-surface px-6 py-14",
+        compact
+          ? "gap-2 px-4 py-8"
+          : "relative isolate gap-3 overflow-hidden rounded-2xl border border-dashed border-border bg-surface/80 px-6 py-14",
         className,
       )}
       {...props}
     >
+      {compact ? null : (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 -top-24 -z-10 mx-auto h-48 max-w-md rounded-full bg-[radial-gradient(closest-side,rgba(206,87,193,0.12),transparent)]"
+        />
+      )}
       <span
         aria-hidden="true"
         className={cn(
-          "inline-flex items-center justify-center rounded-full bg-canvas text-muted ring-1 ring-border",
-          compact ? "size-9 [&_svg]:size-4" : "size-12 [&_svg]:size-5",
+          "relative inline-flex items-center justify-center rounded-2xl bg-surface text-iris",
+          "shadow-[0_1px_2px_rgba(1,5,68,0.06),0_8px_20px_-10px_rgba(109,40,217,0.45)] ring-1 ring-border",
+          compact ? "size-10 [&_svg]:size-4" : "size-12 [&_svg]:size-5",
         )}
       >
         <Icon strokeWidth={1.75} />

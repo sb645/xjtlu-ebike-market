@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
-import { CalendarCheck, ChartLine, ShieldCheck, Store } from "lucide-react";
+import { ArrowLeftRight, LockKeyhole, ShieldCheck } from "lucide-react";
 import Link from "next/link";
+import { AuthShowcase, type AuthShowcaseFeature } from "@/components/auth/AuthShowcase";
 import { LoginForm, type LoginDemoConfig, type LoginRole } from "@/components/auth/LoginForm";
+import { MotionSection } from "@/components/motion/MotionPrimitives";
 import { buttonVariants, RoleBadge } from "@/components/ui";
 import { getSessionContext, sanitizeNextPath } from "@/lib/auth/session";
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "@/lib/seed/catalog";
@@ -22,23 +24,23 @@ function resolveNextPath(raw: string | string[] | undefined): string | null {
   return safe;
 }
 
-const HIGHLIGHTS = [
+const CAPABILITIES: readonly AuthShowcaseFeature[] = [
   {
-    icon: CalendarCheck,
-    title: "买家视角",
-    detail: "浏览全校在售车辆，收藏、预约看车并跟踪交割进度。",
+    icon: ShieldCheck,
+    title: "西浦邮箱实名认证",
+    detail: "使用 @student.xjtlu.edu.cn / @xjtlu.edu.cn 注册，自动获得校内认证标识。",
   },
   {
-    icon: Store,
-    title: "卖家视角",
-    detail: "发布车辆、处理预约请求；卖家账号同样可以切回买家视角买车。",
+    icon: ArrowLeftRight,
+    title: "买卖双视角硬隔离",
+    detail: "同一账号可在买家 / 卖家视角间一键切换，所有操作按当前视角严格校验权限。",
   },
   {
-    icon: ChartLine,
-    title: "校园行情",
-    detail: "按校区、品牌与车龄查看真实成交行情，定价更有依据。",
+    icon: LockKeyhole,
+    title: "接受预约后才解锁联系方式",
+    detail: "微信与手机号仅在卖家接受预约后向双方展示，成交后自动重新隐藏。",
   },
-] as const;
+];
 
 export default async function LoginPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
@@ -64,55 +66,55 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
         : (nextPath ?? "/");
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-10 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-[1fr_420px] lg:items-start lg:px-8">
-      <section className="order-2 space-y-6 lg:order-1 lg:pt-4">
-        <div className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-            登录西浦二手电动车平台
-          </h1>
-          <p className="max-w-md text-sm leading-relaxed text-muted">
-            面向西交利物浦大学师生的校内二手电动车流转平台。登录时请明确选择买家或卖家身份，系统将按身份开放对应功能与数据。
-          </p>
-        </div>
+    <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-12 lg:gap-10 lg:px-8">
+      <AuthShowcase
+        className="order-2 lg:order-1 lg:col-span-5"
+        eyebrow="XJTLU · 校园可信交易"
+        statement={
+          <>
+            一辆车，从
+            <span className="xj-gradient-text">西浦实名</span>
+            <br />
+            到当面交割。
+          </>
+        }
+        description="面向西交利物浦大学师生的校内二手电动车流转平台：实名注册、预约确认后交换联系方式、五区地标线下验车。"
+        features={CAPABILITIES}
+      />
 
-        <ul className="space-y-4">
-          {HIGHLIGHTS.map(({ icon: Icon, title, detail }) => (
-            <li key={title} className="flex gap-3">
-              <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface text-brand ring-1 ring-border">
-                <Icon aria-hidden="true" className="size-4" strokeWidth={1.75} />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-ink">{title}</p>
-                <p className="text-sm leading-relaxed text-muted">{detail}</p>
+      <section className="order-1 flex flex-col justify-center lg:order-2 lg:col-span-7">
+        <div className="mx-auto w-full max-w-lg space-y-5">
+          <MotionSection as="div" trigger="mount" className="space-y-2">
+            <p className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">
+              <span aria-hidden="true" className="h-px w-6 bg-gradient-to-r from-orchid to-iris" />
+              Sign in · 师生登录
+            </p>
+            <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-ink sm:text-[32px]">
+              登录西浦二手电动车平台
+            </h1>
+            <p className="text-sm leading-relaxed text-muted">
+              登录时请明确选择买家或卖家身份，系统将按身份开放对应功能与数据。
+            </p>
+          </MotionSection>
+
+          {session ? (
+            <div className="rounded-2xl border border-border/80 bg-white/80 px-4 py-3 text-sm shadow-[0_1px_2px_rgba(1,5,68,0.04)] backdrop-blur">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-muted">当前已登录：</span>
+                <span className="font-medium text-ink">{session.user.name}</span>
+                <RoleBadge role={session.activeRole} />
               </div>
-            </li>
-          ))}
-        </ul>
-
-        <p className="flex items-start gap-2 text-xs leading-relaxed text-muted">
-          <ShieldCheck aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-          使用 @student.xjtlu.edu.cn / @xjtlu.edu.cn 邮箱注册的账号会显示校内认证标识。
-        </p>
-      </section>
-
-      <section className="order-1 space-y-4 lg:order-2">
-        {session ? (
-          <div className="rounded-xl border border-border bg-surface px-4 py-3 text-sm">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-muted">当前已登录：</span>
-              <span className="font-medium text-ink">{session.user.name}</span>
-              <RoleBadge role={session.activeRole} />
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-muted">如需更换账号或身份，可直接在下方重新登录。</p>
+                <Link href={continueHref} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                  继续使用当前账号
+                </Link>
+              </div>
             </div>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-muted">如需更换账号或身份，可直接在下方重新登录。</p>
-              <Link href={continueHref} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                继续使用当前账号
-              </Link>
-            </div>
-          </div>
-        ) : null}
+          ) : null}
 
-        <LoginForm nextPath={nextPath} initialRole={initialRole} demo={demo} />
+          <LoginForm nextPath={nextPath} initialRole={initialRole} demo={demo} />
+        </div>
       </section>
     </div>
   );

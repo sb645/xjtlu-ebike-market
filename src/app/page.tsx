@@ -1,39 +1,43 @@
-import type { ActiveRole } from "@prisma/client";
+import type { ActiveRole, CampusZone } from "@prisma/client";
 import {
   ArrowRight,
   ChartLine,
   LayoutDashboard,
-  LockKeyhole,
-  MapPinned,
   SearchX,
-  ShieldCheck,
   Store,
-  type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { MarketFilterBar, MarketPagination } from "@/components/market/MarketFilterBar";
+import {
+  MarketHero,
+  type MarketHeroCampus,
+  type MarketHeroCta,
+} from "@/components/market/MarketHero";
 import { VehicleCard } from "@/components/market/VehicleCard";
+import { MotionSection } from "@/components/motion/MotionPrimitives";
 import { buttonVariants, EmptyState } from "@/components/ui";
 import { getSessionContext } from "@/lib/auth/session";
-import { listMarketVehicles, parseMarketSearchParams } from "@/server/services/market.service";
+import { CAMPUS_ZONE_LABELS } from "@/lib/constants/xjtlu";
+import {
+  getPublicMarketInsights,
+  listMarketVehicles,
+  parseMarketSearchParams,
+} from "@/server/services/market.service";
 
 export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-const ASSURANCES: ReadonlyArray<{ icon: LucideIcon; label: string; detail: string }> = [
-  { icon: ShieldCheck, label: "西浦邮箱实名", detail: "仅限 @xjtlu.edu.cn 师生注册" },
-  { icon: LockKeyhole, label: "预约后解锁联系方式", detail: "卖家确认前不公开微信 / 手机" },
-  { icon: MapPinned, label: "五区地标线下验车", detail: "5 项交割清单逐项核对" },
-];
+/** Short capsule names for the hero's 5-campus shortcuts. */
+const CAMPUS_SHORT_LABELS: Record<CampusZone, string> = {
+  SIP_NORTH: "园区北校区",
+  SIP_SOUTH: "南校区",
+  WENXING_WENCUI: "文星文萃",
+  HANLIN_DUSHU: "翰林独墅湖",
+  TAICANG: "太仓校区",
+};
 
-interface HeroCta {
-  href: string;
-  label: string;
-  icon: LucideIcon;
-}
-
-function heroCtas(role: ActiveRole | null): { primary: HeroCta; secondary?: HeroCta } {
+function heroCtas(role: ActiveRole | null): { primary: MarketHeroCta; secondary?: MarketHeroCta } {
   switch (role) {
     case "SELLER":
       return {
@@ -60,7 +64,14 @@ function heroCtas(role: ActiveRole | null): { primary: HeroCta; secondary?: Hero
 export default async function MarketHallPage({ searchParams }: { searchParams: SearchParams }) {
   const [raw, session] = await Promise.all([searchParams, getSessionContext()]);
   const filters = parseMarketSearchParams(raw);
-  const result = await listMarketVehicles(filters, session);
+  const [result, insights] = await Promise.all([
+    listMarketVehicles(filters, session),
+    // Hero telemetry is decorative: a failure must never take the market hall down.
+    getPublicMarketInsights().catch((error: unknown) => {
+      console.error("[market] hero telemetry unavailable", error);
+      return null;
+    }),
+  ]);
   const applied = result.appliedFilters;
   const cta = heroCtas(session?.activeRole ?? null);
 
@@ -74,61 +85,47 @@ export default async function MarketHallPage({ searchParams }: { searchParams: S
       applied.maxPrice !== undefined ||
       applied.includeReserved,
   );
-  const PrimaryIcon = cta.primary.icon;
+
+  const supplyByZone = new Map(
+    (insights?.campusSupplyDemand ?? []).map((item) => [item.campusZone, item.activeSupply]),
+  );
+  const campuses: MarketHeroCampus[] = (Object.keys(CAMPUS_ZONE_LABELS) as CampusZone[]).map(
+    (zone) => ({
+      zone,
+      label: CAMPUS_SHORT_LABELS[zone],
+      activeSupply: insights ? (supplyByZone.get(zone) ?? 0) : null,
+    }),
+  );
+  const liveCount = insights?.headline.activeListings ?? (hasActiveFilters ? null : result.total);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-      {/* Hero — compact, informative, no oversized banner */}
-      <section className="rounded-xl border border-border bg-surface px-5 py-6 sm:px-7 sm:py-7">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-2xl space-y-3">
-            <p className="text-xs font-medium tracking-wide text-accent">
-              XJTLU 校内二手电动车 · 实时交易大厅
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-              在西浦，安心买卖一辆二手电动车
-            </h1>
-            <p className="text-sm leading-relaxed text-muted">
-              每辆车都附带同类参考价与价格竞争力判断，按校区、牌照和电池类型快速筛选；
-              预约由卖家确认后再交换联系方式，在校内地标当面验车交割。
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2 lg:justify-end">
-            <Link href={cta.primary.href} className={buttonVariants({ variant: "primary" })}>
-              <PrimaryIcon aria-hidden="true" />
-              {cta.primary.label}
-            </Link>
-            {cta.secondary ? (
-              <Link href={cta.secondary.href} className={buttonVariants({ variant: "outline" })}>
-                {cta.secondary.label}
-              </Link>
-            ) : null}
-          </div>
-        </div>
-
-        <ul className="mt-6 grid gap-3 border-t border-border pt-5 sm:grid-cols-3">
-          {ASSURANCES.map(({ icon: Icon, label, detail }) => (
-            <li key={label} className="flex items-start gap-3">
-              <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand/8 text-brand">
-                <Icon aria-hidden="true" className="size-4" />
-              </span>
-              <span className="min-w-0 leading-tight">
-                <span className="block text-sm font-medium text-ink">{label}</span>
-                <span className="mt-0.5 block text-xs text-muted">{detail}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+    <div className="mx-auto max-w-7xl space-y-10 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <MarketHero
+        cta={cta}
+        liveCount={liveCount}
+        medianDealPrice={insights?.headline.medianDealPrice ?? null}
+        completedDeals={insights?.headline.completedDeals ?? null}
+        campuses={campuses}
+        activeCampus={applied.campusZone}
+      />
 
       {/* Listing */}
-      <section aria-labelledby="market-listing-heading" className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <h2 id="market-listing-heading" className="text-lg font-semibold text-ink">
-            {applied.includeReserved ? "在售与已预订车辆" : "在售车辆"}
-          </h2>
+      <section aria-labelledby="market-listing-heading" className="space-y-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="space-y-2">
+            <p className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">
+              <span aria-hidden="true" className="h-px w-6 bg-gradient-to-r from-orchid to-iris" />
+              Live Market · 实时挂牌
+            </p>
+            <h2
+              id="market-listing-heading"
+              className="text-2xl font-semibold tracking-[-0.02em] text-ink sm:text-[28px]"
+            >
+              {applied.includeReserved ? "在售与已预订车辆" : "在售车辆"}
+            </h2>
+          </div>
           {result.totalPages > 0 ? (
-            <p className="text-xs text-muted tabular-nums">
+            <p className="rounded-full border border-border/80 bg-white/70 px-3 py-1 text-xs text-muted tabular-nums shadow-[0_1px_2px_rgba(1,5,68,0.04)]">
               第 {result.page} / {result.totalPages} 页 · 每页 {result.pageSize} 辆
             </p>
           ) : null}
@@ -143,11 +140,18 @@ export default async function MarketHallPage({ searchParams }: { searchParams: S
 
         {result.items.length > 0 ? (
           <>
-            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {result.items.map((vehicle, index) => (
-                <li key={vehicle.id} className="flex">
+                <MotionSection
+                  key={vehicle.id}
+                  as="li"
+                  className="flex"
+                  trigger={index < 4 ? "mount" : "inView"}
+                  delay={(index % 4) * 0.05}
+                  y={16}
+                >
                   <VehicleCard vehicle={vehicle} priority={index < 4} />
-                </li>
+                </MotionSection>
               ))}
             </ul>
             <div className="pt-2">

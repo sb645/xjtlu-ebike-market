@@ -3,6 +3,7 @@ import { ArrowLeft, LogIn, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AdminDashboardClient } from "@/components/analytics/AdminDashboardClient";
+import { MotionSection } from "@/components/motion/MotionPrimitives";
 import {
   buttonVariants,
   Card,
@@ -31,14 +32,19 @@ export default async function AdminDashboardPage() {
 
   if (!can(session.actor, "admin:dashboard_read")) {
     return (
-      <div className="mx-auto flex max-w-7xl justify-center px-4 py-16 sm:px-6 lg:px-8">
-        <Card className="w-full max-w-md">
-          <CardHeader className="items-start gap-3">
-            <span className="inline-flex size-10 items-center justify-center rounded-lg bg-warning/8 text-warning ring-1 ring-warning/25">
+      <MotionSection
+        as="div"
+        trigger="mount"
+        className="mx-auto flex max-w-7xl justify-center px-4 py-16 sm:px-6 lg:px-8"
+      >
+        <Card className="relative w-full max-w-md overflow-hidden">
+          <div aria-hidden="true" className="xj-hairline h-0.5 w-full" />
+          <CardHeader className="items-start gap-3 pt-6">
+            <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-warning/15 to-orchid/10 text-warning ring-1 ring-warning/20">
               <ShieldAlert aria-hidden="true" className="size-5" />
             </span>
-            <div className="space-y-1">
-              <p className="text-xs font-medium text-muted tabular-nums">HTTP 403 · 权限受限</p>
+            <div className="space-y-1.5">
+              <p className="text-xs font-semibold tracking-wide text-orchid-strong tabular-nums">HTTP 403 · 权限受限</p>
               <CardTitle className="text-lg">当前身份无权查看全站数据大盘</CardTitle>
               <CardDescription>
                 全站大盘仅对管理员账号开放，且需以管理员身份登录。普通买家 / 卖家账号可前往「校园行情」查看公开统计。
@@ -46,7 +52,7 @@ export default async function AdminDashboardPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-canvas px-3 py-2.5 text-sm">
               <span className="min-w-0 truncate text-muted">
                 当前登录：<span className="font-medium text-ink">{session.user.name}</span>
               </span>
@@ -64,7 +70,7 @@ export default async function AdminDashboardPage() {
             </Link>
           </CardFooter>
         </Card>
-      </div>
+      </MotionSection>
     );
   }
 

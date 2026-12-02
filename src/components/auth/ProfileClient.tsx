@@ -32,6 +32,7 @@ import {
   RoleBadge,
   Select,
 } from "@/components/ui";
+import { FadeInItem, FadeInStagger, MotionSection } from "@/components/motion/MotionPrimitives";
 import { ApiClientError, apiFetch } from "@/lib/api/client";
 import { CAMPUS_ZONE_LABELS } from "@/lib/constants/xjtlu";
 import { cn } from "@/lib/utils";
@@ -74,9 +75,13 @@ export function ProfileClient({ user, activeRole, activateSeller }: ProfileClien
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold text-ink">个人中心</h1>
+      <MotionSection as="div" trigger="mount" className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-2">
+          <p className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">
+            <span aria-hidden="true" className="h-px w-6 bg-gradient-to-r from-orchid to-iris" />
+            Account · 账号与权限
+          </p>
+          <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-ink sm:text-[32px]">个人中心</h1>
           <p className="text-sm text-muted">管理账号信息、身份权限与买卖视角。</p>
         </div>
         <Link
@@ -86,12 +91,12 @@ export function ProfileClient({ user, activeRole, activateSeller }: ProfileClien
           {ROLE_LANDING[activeRole].label}
           <ArrowRight aria-hidden="true" />
         </Link>
-      </div>
+      </MotionSection>
 
       {showActivationNotice ? (
         <div
           role="status"
-          className="flex items-start gap-3 rounded-xl border border-warning bg-warning/8 px-4 py-3.5"
+          className="flex items-start gap-3 rounded-2xl border border-warning/40 bg-gradient-to-br from-warning/10 to-orchid/[0.05] px-4 py-3.5"
         >
           <TriangleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-warning" />
           <div className="space-y-0.5">
@@ -103,8 +108,8 @@ export function ProfileClient({ user, activeRole, activateSeller }: ProfileClien
         </div>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+      <FadeInStagger className="grid gap-6 lg:grid-cols-3">
+        <FadeInItem className="space-y-6 lg:col-span-2">
           {showActivationNotice ? (
             <EnableSellerCard user={user} highlight autoFocus />
           ) : null}
@@ -134,10 +139,12 @@ export function ProfileClient({ user, activeRole, activateSeller }: ProfileClien
               </CardFooter>
             </Card>
           ) : null}
-        </div>
+        </FadeInItem>
 
-        <PermissionMatrixCard user={user} activeRole={activeRole} />
-      </div>
+        <FadeInItem>
+          <PermissionMatrixCard user={user} activeRole={activeRole} />
+        </FadeInItem>
+      </FadeInStagger>
     </div>
   );
 }
@@ -149,13 +156,16 @@ export function ProfileClient({ user, activeRole, activateSeller }: ProfileClien
 function AccountCard({ user, activeRole }: { user: ProfileUser; activeRole: ActiveRole }) {
   const initial = user.name.trim().charAt(0) || "西";
   return (
-    <Card>
-      <CardHeader className="flex-row items-center gap-4 pb-4">
+    <Card className="relative overflow-hidden">
+      <div aria-hidden="true" className="xj-hairline h-0.5 w-full" />
+      <CardHeader className="flex-row items-center gap-4 pt-6 pb-4">
         <span
           aria-hidden="true"
-          className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-brand/8 text-lg font-semibold text-brand ring-1 ring-brand/15"
+          className="inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-[conic-gradient(from_200deg,#010544,#6d28d9,#ce57c1,#0d9488,#010544)] p-[2px] shadow-[0_10px_24px_-12px_rgba(109,40,217,0.7)]"
         >
-          {initial}
+          <span className="inline-flex size-full items-center justify-center rounded-full bg-brand text-lg font-semibold text-white">
+            {initial}
+          </span>
         </span>
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -177,7 +187,7 @@ function AccountCard({ user, activeRole }: { user: ProfileUser; activeRole: Acti
           </Badge>
         )}
 
-        <dl className="grid gap-x-6 gap-y-3 border-t border-border pt-4 text-sm sm:grid-cols-3">
+        <dl className="grid gap-2 border-t border-border/70 pt-4 text-sm sm:grid-cols-3">
           <InfoItem label="常用校区" value={CAMPUS_ZONE_LABELS[user.campusZone]} />
           <InfoItem label="微信号" value={user.contactWechat} />
           <InfoItem label="手机号" value={user.contactPhone} numeric />
@@ -197,7 +207,7 @@ function InfoItem({
   numeric?: boolean;
 }) {
   return (
-    <div className="min-w-0 space-y-0.5">
+    <div className="min-w-0 space-y-0.5 rounded-xl bg-canvas/70 px-3 py-2.5">
       <dt className="text-xs text-muted">{label}</dt>
       <dd className={cn("truncate font-medium", value ? "text-ink" : "text-muted", numeric && "tabular-nums")}>
         {value || "未填写"}
@@ -248,17 +258,23 @@ function PermissionMatrixCard({ user, activeRole }: { user: ProfileUser; activeR
         <CardDescription>账号具备的能力，以及当前生效的操作视角。</CardDescription>
       </CardHeader>
       <CardContent className="px-0 pb-0">
-        <ul className="divide-y divide-border border-t border-border">
+        <ul className="divide-y divide-border/70 border-t border-border/70">
           {rows.map(({ role, icon: Icon, title, detail, granted }) => {
             const current = role === activeRole;
             return (
               <li
                 key={role}
-                className={cn("flex items-start gap-3 px-5 py-3.5", current && "bg-brand/8")}
+                className={cn(
+                  "relative flex items-start gap-3 px-5 py-3.5",
+                  current && "bg-gradient-to-r from-iris/[0.07] to-orchid/[0.04]",
+                )}
               >
+                {current ? (
+                  <span aria-hidden="true" className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-gradient-to-b from-iris to-orchid" />
+                ) : null}
                 <Icon
                   aria-hidden="true"
-                  className={cn("mt-0.5 size-4 shrink-0", granted ? "text-ink" : "text-muted")}
+                  className={cn("mt-0.5 size-4 shrink-0", granted ? "text-iris" : "text-muted")}
                   strokeWidth={1.75}
                 />
                 <div className="min-w-0 flex-1">
@@ -269,7 +285,7 @@ function PermissionMatrixCard({ user, activeRole }: { user: ProfileUser; activeR
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   <Badge variant={granted ? "accent" : "neutral"}>{granted ? "已开通" : "未开通"}</Badge>
-                  {current ? <Badge variant="brand">当前视角</Badge> : null}
+                  {current ? <Badge variant="midnight">当前视角</Badge> : null}
                 </div>
               </li>
             );
@@ -329,19 +345,21 @@ function RoleSwitchCard({ activeRole }: { activeRole: ActiveRole }) {
               <div
                 key={role}
                 className={cn(
-                  "flex items-start gap-3 rounded-lg border px-3.5 py-3",
-                  current ? "border-brand bg-brand/8" : "border-border bg-surface",
+                  "flex items-start gap-3 rounded-2xl border px-3.5 py-3 transition-colors",
+                  current
+                    ? "border-iris/35 bg-gradient-to-br from-iris/[0.07] via-white to-orchid/[0.07] shadow-[0_12px_28px_-20px_rgba(109,40,217,0.8)]"
+                    : "border-border bg-surface",
                 )}
               >
                 <Icon
                   aria-hidden="true"
-                  className={cn("mt-0.5 size-4 shrink-0", current ? "text-brand" : "text-muted")}
+                  className={cn("mt-0.5 size-4 shrink-0", current ? "text-iris" : "text-muted")}
                 />
                 <div className="min-w-0 flex-1">
                   <p className={cn("text-sm font-medium", current ? "text-brand" : "text-ink")}>{label}</p>
                   <p className="text-xs text-muted">{detail}</p>
                 </div>
-                {current ? <Badge variant="brand">当前</Badge> : null}
+                {current ? <Badge variant="midnight">当前</Badge> : null}
               </div>
             );
           })}
@@ -440,12 +458,12 @@ function EnableSellerCard({
   return (
     <Card
       id="activate-seller"
-      className={cn(highlight && "border-warning ring-1 ring-warning/25")}
+      className={cn("relative overflow-hidden", highlight && "border-warning/60 ring-4 ring-warning/10")}
     >
       <form noValidate onSubmit={handleSubmit}>
         <CardHeader>
           <div className="flex items-center gap-2">
-            <Store aria-hidden="true" className="size-4 text-accent" />
+            <Store aria-hidden="true" className="size-4 text-orchid-strong" />
             <CardTitle>一键开通卖家身份</CardTitle>
           </div>
           <CardDescription>
@@ -456,7 +474,7 @@ function EnableSellerCard({
           {formError ? (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-lg border border-danger/20 bg-danger/8 px-3 py-2.5 text-sm text-danger"
+              className="flex items-start gap-2 rounded-xl border border-danger/20 bg-danger/8 px-3 py-2.5 text-sm text-danger"
             >
               <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
               <span>{formError}</span>

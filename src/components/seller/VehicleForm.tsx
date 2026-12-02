@@ -42,6 +42,7 @@ import {
   Input,
   Label,
   Select,
+  Skeleton,
   Textarea,
 } from "@/components/ui";
 import { ApiClientError, apiFetch } from "@/lib/api/client";
@@ -186,14 +187,14 @@ function Chip({
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors",
+        "inline-flex h-8 items-center gap-1 rounded-full border px-3 text-xs font-medium transition-[border-color,background-color,color,transform] duration-200 active:scale-[0.97]",
         focusRingClass,
         selected
-          ? "border-brand/25 bg-brand/8 text-brand"
-          : "border-border bg-surface text-muted hover:border-brand/30 hover:text-ink",
+          ? "border-iris/30 bg-gradient-to-br from-iris/[0.1] to-orchid/[0.08] text-brand shadow-[0_4px_12px_-8px_rgba(109,40,217,0.7)]"
+          : "border-border bg-surface text-muted hover:border-iris/30 hover:text-ink",
       )}
     >
-      {selected ? <Check aria-hidden="true" className="size-3.5" /> : null}
+      {selected ? <Check aria-hidden="true" className="size-3.5 text-iris" /> : null}
       {children}
     </button>
   );
@@ -467,14 +468,16 @@ export function VehicleForm({ mode, initial, defaultCampusZone = "SIP_NORTH" }: 
               onDragLeave={() => setDragOver(false)}
               onDrop={onDrop}
               className={cn(
-                "flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors",
-                dragOver ? "border-brand/50 bg-brand/8" : "border-border bg-canvas",
+                "relative flex flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border-2 border-dashed px-4 py-9 text-center transition-[border-color,background-color,box-shadow] duration-300",
+                dragOver
+                  ? "border-orchid/60 bg-gradient-to-br from-iris/[0.07] to-orchid/[0.08] shadow-[0_0_0_6px_rgba(206,87,193,0.08)]"
+                  : "border-iris/20 bg-[radial-gradient(circle_at_50%_0%,rgba(206,87,193,0.08),transparent_60%)] bg-canvas",
                 fieldErrors.images && "border-danger/40",
               )}
             >
               {upload ? (
                 <>
-                  <LoaderCircle aria-hidden="true" className="size-6 animate-spin text-brand" />
+                  <LoaderCircle aria-hidden="true" className="size-6 animate-spin text-iris" />
                   <p className="text-sm font-medium text-ink" role="status" aria-live="polite">
                     {upload.stage === "compress" ? "正在压缩" : "正在上传"}第{" "}
                     <span className="tabular-nums">
@@ -484,7 +487,7 @@ export function VehicleForm({ mode, initial, defaultCampusZone = "SIP_NORTH" }: 
                   </p>
                   <div className="h-1.5 w-48 overflow-hidden rounded-full bg-border" aria-hidden="true">
                     <div
-                      className="h-full rounded-full bg-brand transition-[width] duration-300"
+                      className="h-full rounded-full bg-gradient-to-r from-brand via-iris to-orchid transition-[width] duration-300"
                       style={{
                         width: `${(((upload.current - 1) + (upload.stage === "upload" ? 0.5 : 0)) / upload.total) * 100}%`,
                       }}
@@ -494,7 +497,12 @@ export function VehicleForm({ mode, initial, defaultCampusZone = "SIP_NORTH" }: 
                 </>
               ) : (
                 <>
-                  <ImagePlus aria-hidden="true" className="size-6 text-muted" />
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex size-12 items-center justify-center rounded-2xl bg-white text-iris shadow-[0_1px_2px_rgba(1,5,68,0.06),0_10px_24px_-12px_rgba(109,40,217,0.55)] ring-1 ring-border"
+                  >
+                    <ImagePlus className="size-5" />
+                  </span>
                   <p className="text-sm text-ink">拖拽照片到此处，或</p>
                   <Button
                     variant="outline"
@@ -534,11 +542,14 @@ export function VehicleForm({ mode, initial, defaultCampusZone = "SIP_NORTH" }: 
             {images.length > 0 ? (
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {images.map((url, index) => (
-                  <li key={url} className="overflow-hidden rounded-lg border border-border bg-surface">
+                  <li
+                    key={url}
+                    className="overflow-hidden rounded-xl border border-border/80 bg-surface shadow-[0_1px_2px_rgba(1,5,68,0.04)]"
+                  >
                     <div className="relative aspect-[4/3] bg-canvas">
                       <img src={url} alt={`车辆照片 ${index + 1}`} className="size-full object-cover" />
                       {index === 0 ? (
-                        <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-md bg-brand px-1.5 py-0.5 text-[11px] font-medium text-white">
+                        <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-brand to-iris px-2 py-0.5 text-[11px] font-medium text-white shadow-[0_4px_10px_-4px_rgba(1,5,68,0.6)]">
                           <Star aria-hidden="true" className="size-3" />
                           主图
                         </span>
@@ -879,7 +890,7 @@ export function VehicleForm({ mode, initial, defaultCampusZone = "SIP_NORTH" }: 
             {bannerError ? (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-lg border border-danger/20 bg-danger/8 px-3 py-2 text-sm text-danger"
+                className="flex items-start gap-2 rounded-xl border border-danger/20 bg-danger/8 px-3 py-2 text-sm text-danger"
               >
                 <CircleX aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
                 <div>
@@ -900,6 +911,7 @@ export function VehicleForm({ mode, initial, defaultCampusZone = "SIP_NORTH" }: 
               </Link>
               <Button
                 type="submit"
+                size="lg"
                 loading={submitting}
                 loadingText={mode === "edit" ? "保存中…" : "发布中…"}
                 disabled={busy}
@@ -913,7 +925,7 @@ export function VehicleForm({ mode, initial, defaultCampusZone = "SIP_NORTH" }: 
       </div>
 
       {/* Sticky pricing card */}
-      <aside className="lg:sticky lg:top-20 lg:self-start">
+      <aside className="lg:sticky lg:top-24 lg:self-start">
         <PricingSuggestionCard
           ready={pricingQuery !== null}
           loading={pricingLoading}
@@ -949,35 +961,41 @@ function PricingSuggestionCard({
   const reference = suggestion?.reference ?? null;
 
   return (
-    <Card aria-busy={loading || undefined}>
-      <CardHeader>
+    <Card aria-busy={loading || undefined} className="relative overflow-hidden">
+      <div aria-hidden="true" className="xj-hairline h-0.5 w-full" />
+      <CardHeader className="pt-5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <ChartColumn aria-hidden="true" className="size-4 text-brand" />
+            <span
+              aria-hidden="true"
+              className="inline-flex size-7 items-center justify-center rounded-lg bg-gradient-to-br from-brand to-iris text-white shadow-[0_6px_14px_-8px_rgba(1,5,68,0.8)]"
+            >
+              <ChartColumn className="size-3.5" />
+            </span>
             <CardTitle>实时定价建议</CardTitle>
           </div>
           {loading ? (
-            <LoaderCircle aria-label="正在更新" className="size-4 animate-spin text-muted" />
+            <LoaderCircle aria-label="正在更新" className="size-4 animate-spin text-iris" />
           ) : null}
         </div>
         <CardDescription>基于近期同类车辆挂牌与成交数据，仅供参考。</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {!ready ? (
-          <p className="rounded-lg border border-dashed border-border bg-canvas px-3 py-6 text-center text-sm text-muted">
+          <p className="rounded-xl border border-dashed border-iris/20 bg-iris/[0.03] px-3 py-6 text-center text-sm text-muted">
             填写<span className="font-medium text-ink">品牌</span>与<span className="font-medium text-ink">车龄</span>
             后，这里会给出同类车的建议价格区间。
           </p>
         ) : !suggestion ? (
           error ? (
-            <p role="alert" className="rounded-lg border border-danger/20 bg-danger/8 px-3 py-2 text-sm text-danger">
+            <p role="alert" className="rounded-xl border border-danger/20 bg-danger/8 px-3 py-2 text-sm text-danger">
               {error}
             </p>
           ) : (
             <div className="space-y-2" aria-hidden="true">
-              <div className="h-5 w-32 animate-pulse rounded bg-canvas motion-reduce:animate-none" />
-              <div className="h-9 w-48 animate-pulse rounded bg-canvas motion-reduce:animate-none" />
-              <div className="h-24 animate-pulse rounded bg-canvas motion-reduce:animate-none" />
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="h-9 w-48" />
+              <Skeleton className="h-24 rounded-xl" />
             </div>
           )
         ) : (
@@ -995,9 +1013,9 @@ function PricingSuggestionCard({
             </div>
 
             {suggestion.suggestedMinPrice !== null && suggestion.suggestedMaxPrice !== null ? (
-              <div className="space-y-0.5">
+              <div className="space-y-1 rounded-xl border border-iris/10 bg-gradient-to-br from-iris/[0.05] via-white to-orchid/[0.06] px-3.5 py-3">
                 <p className="text-xs text-muted">建议挂牌区间（Q1 ~ Q3）</p>
-                <p className="text-2xl font-semibold text-ink tabular-nums">
+                <p className="text-2xl font-semibold tracking-[-0.02em] text-brand tabular-nums">
                   {formatPrice(suggestion.suggestedMinPrice)}
                   <span className="mx-1 text-muted">~</span>
                   {formatPrice(suggestion.suggestedMaxPrice)}
@@ -1007,7 +1025,7 @@ function PricingSuggestionCard({
               <p className="text-sm text-muted">同类样本不足，暂无法给出建议区间，可参考原价与车况自行定价。</p>
             )}
 
-            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border text-sm">
+            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border/80 bg-border/80 text-sm">
               <div className="bg-surface px-3 py-2">
                 <dt className="text-xs text-muted">同类中位价</dt>
                 <dd className="font-semibold text-ink tabular-nums">
@@ -1041,7 +1059,7 @@ function PricingSuggestionCard({
             ) : null}
 
             {suggestion.anomalyWarning.isAnomaly ? (
-              <div className="flex gap-2.5 rounded-lg border border-warning/25 bg-warning/8 px-3 py-2.5">
+              <div className="flex gap-2.5 rounded-xl border border-warning/25 bg-warning/8 px-3 py-2.5">
                 <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
                 <div className="space-y-1">
                   <p className="text-sm font-medium text-warning">

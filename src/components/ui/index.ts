@@ -6,6 +6,8 @@ export {
   CardFooter,
   CardHeader,
   CardTitle,
+  cardVariants,
+  type CardProps,
 } from "./card";
 export {
   Badge,
@@ -29,5 +31,5 @@ export {
   type FieldErrorProps,
   type LabelProps,
 } from "./input";
-export { KpiCardSkeleton, Skeleton, VehicleCardSkeleton } from "./skeleton";
+export { KpiCardSkeleton, Skeleton, VehicleCardSkeleton, type SkeletonProps } from "./skeleton";
 export { EmptyState, type EmptyStateProps } from "./empty-state";

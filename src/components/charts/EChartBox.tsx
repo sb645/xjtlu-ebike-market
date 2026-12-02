@@ -36,12 +36,18 @@ echarts.use([
   CanvasRenderer,
 ]);
 
+/**
+ * Official XJTLU series order: Midnight Navy → Campus Jade → Orchid Magenta →
+ * Royal Violet → Amber → Danger → Cool Slate (see docs/ui-design-spec.md §6).
+ */
 export const CHART_PALETTE = [
-  "#1e3a5f",
-  "#0f766e",
-  "#b45309",
+  "#010544",
+  "#0d9488",
+  "#ce57c1",
+  "#7c3aed",
+  "#d97706",
   "#be123c",
-  "#475569",
+  "#4e5370",
 ] as const;
 
 export interface EChartBoxProps {
@@ -90,10 +96,14 @@ export function EChartBox({
     chart.setOption(
       {
         color: [...CHART_PALETTE],
+        animationDuration: 900,
+        animationEasing: "cubicOut",
+        animationDurationUpdate: 600,
+        animationEasingUpdate: "cubicOut",
         textStyle: {
-          color: "#0f172a",
+          color: "#090d2e",
           fontFamily:
-            '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif',
+            '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", sans-serif',
         },
         ...option,
       },

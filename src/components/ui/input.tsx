@@ -4,15 +4,17 @@ import { cn } from "@/lib/utils";
 
 /**
  * Shared field chrome. Error state is driven by `aria-invalid="true"` so the
- * visual state and the accessibility tree can never drift apart.
+ * visual state and the accessibility tree can never drift apart. Focus paints a
+ * soft Orchid halo plus an Iris border instead of a hard outline.
  */
 const fieldBaseClass = cn(
-  "w-full min-w-0 rounded-lg border border-border bg-surface text-sm text-ink",
-  "placeholder:text-muted/70 transition-colors",
-  "hover:border-muted/40",
-  "focus-visible:border-brand focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-brand/25",
+  "w-full min-w-0 rounded-[10px] border border-border bg-surface text-sm text-ink",
+  "shadow-[0_1px_2px_rgba(1,5,68,0.04)] placeholder:text-muted/60",
+  "transition-[border-color,box-shadow,background-color] duration-200 ease-out",
+  "hover:border-iris/25",
+  "focus-visible:border-iris/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orchid/15",
   "disabled:cursor-not-allowed disabled:bg-canvas disabled:opacity-60",
-  "aria-[invalid=true]:border-danger aria-[invalid=true]:focus-visible:border-danger aria-[invalid=true]:focus-visible:outline-danger/25",
+  "aria-[invalid=true]:border-danger aria-[invalid=true]:focus-visible:border-danger aria-[invalid=true]:focus-visible:ring-danger/15",
 );
 
 export function Input({ className, type = "text", ...props }: ComponentProps<"input">) {
@@ -43,7 +45,7 @@ export function Select({ className, children, ...props }: ComponentProps<"select
     <div className="relative w-full min-w-0">
       <select
         data-slot="select"
-        className={cn(fieldBaseClass, "h-10 appearance-none pr-9 pl-3", className)}
+        className={cn(fieldBaseClass, "h-10 cursor-pointer appearance-none pr-9 pl-3", className)}
         {...props}
       >
         {children}
@@ -70,7 +72,7 @@ export function Label({ className, required = false, children, ...props }: Label
     >
       {children}
       {required ? (
-        <span aria-hidden="true" className="text-danger">
+        <span aria-hidden="true" className="text-orchid-strong">
           *
         </span>
       ) : null}

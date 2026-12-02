@@ -1,194 +1,194 @@
-# XJTLU 二手电动车平台 — UI 设计规范（v1）
+# XJTLU 二手电动车平台 — UI 设计规范（v2 · Midnight Showcase）
 
-> 适用范围：市场大厅、车辆详情、卖家工作台、管理员数据大盘。实现基线为 `src/app/globals.css` 的 `@theme inline` Token 与 `src/components/ui/*` 基础组件。本规范只做「克制、可信、学术」的浅色系统：**不做暗色模式，不使用蓝紫渐变、霓虹光晕、玻璃拟态等 AI 套路视觉**。
+> 适用范围：全站（市场大厅、车辆详情、登录注册、买卖工作台、卖家 / 管理员数据大盘、错误页）。
+> 实现基线：`src/app/globals.css`（Token 与关键帧）、`src/components/ui/*`（基础组件）、
+> `src/components/motion/MotionPrimitives.tsx`（动效原语）、`src/components/brand/XjtluBrandMarks.tsx`（品牌资产）。
+> v2 取代 v1「学术石板蓝」方案：以 **西交利物浦大学官方视觉识别（VI）** 为骨架，配合 21st.dev / Linear / Vercel 级别的
+> 微交互与动效，同时保留 v1 的「数字可信、状态可读、可访问」底线。
 
 ---
 
 ## 1. 设计原则
 
-1. **信息优先**：颜色只用于表达状态与层级，不做装饰；一屏内强调色（brand / accent）面积 ≤ 10%。
-2. **数字可信**：所有金额、KPI、计数、百分比统一 `tabular-nums`，右对齐，带单位与样本量 `n`。
-3. **一致的语义**：同一状态在徽章、表格、图表中使用同一颜色（见 §3.2）。
-4. **可访问**：正文对比度 ≥ 4.5:1；所有可交互元素有可见焦点环；状态不只靠颜色表达（徽章带文字、错误带文案）。
+1. **官方身份，克制表达**：西浦午夜蓝 `#010544` 是锚点，兰紫 `#CE57C1` 只做光（辉光、渐变高光、聚光灯），不做大面积底色。
+2. **一处戏剧，处处安静**：每页最多一个 Midnight 展示面（Hero / 认证展示面板 / 页脚 / 行动横幅），其余为 Silk Alabaster 白卡。
+3. **数字可信**：金额、KPI、计数一律 `tabular-nums` + 单位 + 样本量 `n`；动效不得改变数据含义（计数动画终值精确、折线平滑不越界）。
+4. **动效服务于反馈**：进入编排、共享元素指示器、悬停聚光灯；不做无意义循环位移；全部尊重 `prefers-reduced-motion`。
+5. **契约优先**：E2E 依赖的文案、角色、标签、`data-slot="card"` 与 DOM 结构（如卡片 `h3 + p`）属于接口，视觉改版不得改动（见 §10）。
 
 ---
 
-## 2. 色彩 Token（与 `globals.css` 严格一致）
+## 2. 西浦官方品牌资产（`public/brand/*`）
 
-| Token | 值 | Tailwind 类 | 用途 |
+| 资产 | 组件 | 适用底色 | 规则 |
 | :--- | :--- | :--- | :--- |
-| `canvas` | `#f8fafc` | `bg-canvas` | 页面底色、次级按钮底、表头底 |
-| `surface` | `#ffffff` | `bg-surface` | 卡片、表格、输入框、弹层 |
-| `ink` | `#0f172a` | `text-ink` | 标题、正文、关键数字 |
-| `muted` | `#475569` | `text-muted` | 辅助说明、表头、坐标轴标签 |
-| `border` | `#e2e8f0` | `border-border` | 卡片描边、分割线、网格线 |
-| `brand` | `#1e3a5f` | `bg-brand` / `text-brand` | 西浦深海蓝：主按钮、导航选中、主数据系列 |
-| `brand-hover` | `#162d4a` | `hover:bg-brand-hover` | 主按钮悬停 |
-| `accent` | `#0f766e` | `text-accent` | 强调青：在售/正向指标/第二数据系列 |
-| `warning` | `#b45309` | `text-warning` | 警示琥珀：待确认、待核查、已预订 |
-| `danger` | `#be123c` | `text-danger` | 危险玫红：错误、驳回、封禁、删除 |
+| `xjtlu-header-logo.svg`（201×28，`#010544`） | `XjtluHeaderLogo` | **浅色**（页眉、白卡） | 高度 21–24px；右侧以 1px 渐隐分隔线接「二手电动车平台」副标 |
+| `xjtlu-crest-light.svg`（207×37，白 + 午夜蓝细节） | `XjtluCrestLockup` | **仅深色** `#010544` | Hero、认证展示面板、页脚、404/错误面板；高度 28–40px |
+| `xjtlu-20th.svg`（46.58×28，二十周年 2006–2026） | `Xjtlu20thMark` | 浅色原色 / 深色 `inverted` | 深色底用 `brightness-0 invert` 反白，透明度 ≥ 80% |
+| 中心楼镂空肌理（自绘） | `CenterBuildingLattice` | 仅深色 | 以中心楼太湖石镂空立面为灵感：椭圆孔洞随流场旋转、在两处「孔洞」处放大，叠加晶体切面线；1px `non-scaling-stroke`，不透明度 6–9%，径向遮罩收边 |
+| 环境光 | `MidnightAurora` | 仅深色 | 兰紫 / 皇家紫 / 校园碧三束径向光慢漂（18s），自带 `overflow-hidden` |
 
-**浅色底衍生规则**：语义色的浅底统一用透明度派生，不新增色值——徽章 `bg-{color}/8` + `border-{color}/15~25`；悬停底 `bg-canvas` 或 `bg-border/60`。
-
-**禁止项**：`bg-gradient-*` 多色渐变、`purple/violet/indigo/fuchsia` 系、`dark:` 变体、大面积纯黑/纯色块背景。
+- 官方标识只允许等比缩放，**禁止**改色、描边、加阴影、裁切、旋转；深浅版本不可混用。
+- 所有图片使用原生 `<img>`（不使用 `next/image`），装饰性重复标识需 `alt=""` + `aria-hidden`。
+- 页脚保留声明：「西交利物浦大学学生非官方演示项目 · 演示数据与图片仅作功能展示，不代表官方立场」。
+- 校训：*Light and Wings · 博学明道，笃行任事*（英文部分使用 `xj-gradient-text`）。
 
 ---
 
-## 3. 排版与数字
+## 3. 色彩 Token（与 `globals.css @theme inline` 严格一致）
 
-### 3.1 字体与字号层级
+| Token | 值 | 用途 | 对比度（白底） |
+| :--- | :--- | :--- | :--- |
+| `canvas` | `#f7f6fb` | Silk Alabaster 页面底色（顶部叠加极淡兰紫 / 碧色漏光） | — |
+| `surface` | `#ffffff` | 卡片、输入框、表格 | — |
+| `ink` | `#090d2e` | 标题、正文、关键数字 | 18.9:1 |
+| `muted` | `#4e5370` | 辅助说明、表头、坐标轴 | 7.5:1 |
+| `border` | `#e4e2f0` | 薰衣草灰发丝线 | — |
+| `brand` / `midnight` | `#010544` | **XJTLU Midnight Navy · Pantone 2766 C**：主按钮、价格、Midnight 展示面 | 19.0:1 |
+| `brand-hover` | `#0c1366` | 主色悬停 | — |
+| `orchid` | `#ce57c1` | **XJTLU Orchid Magenta · Pantone 252 C**：辉光、渐变、聚光灯（不作正文色） | 3.6:1 |
+| `orchid-strong` | `#a3369a` | 兰紫文字（徽章、必填星号、错误码） | 5.9:1 |
+| `iris` | `#6d28d9` | Royal Iris：焦点环、图标、次级强调文字 | 7.1:1 |
+| `violet` | `#7c3aed` | 图表次序列 / 面积渐变 | — |
+| `accent` | `#0d9488` | Campus Green-Plate Jade：在售 / 绿牌 / 认证 / 已解锁（填充、圆点、图表） | 3.7:1 |
+| `accent-strong` | `#0f766e` | 碧色文字（徽章、通知、正向增量） | 5.5:1 |
+| `warning` | `#b45309` | 待确认、待核查、已预订 | 5.0:1 |
+| `danger` | `#be123c` | 错误、驳回、封禁、删除 | 6.2:1 |
 
-字体栈已在 `body` 定义（系统 UI + PingFang SC / 微软雅黑），不引入 Web 字体。
+**派生规则**：浅底统一透明度派生（`bg-{c}/8~10` + `border-{c}/20~25`）；文字永远落在 ≥ 4.5:1 的 `*-strong` / `iris` / `ink` 上。
+
+**签名渐变**
+
+| 名称 | 定义 | 场景 |
+| :--- | :--- | :--- |
+| 三色发丝线 `.xj-hairline` | `#010544 → #6d28d9 → #ce57c1 → #0d9488` | 页眉顶部 2px、认证卡 / 定价卡 / 边界卡顶边 |
+| 辉光字 `.xj-gradient-text` | `#e48ad9 → #ce57c1 → #8b5cf6 → #2dd4bf` | **仅深色底** 的关键词高亮 |
+| 深辉光字 `.xj-gradient-text-deep` | `#a3369a → #6d28d9 → #0f766e` | 浅色底标题高亮（AA） |
+| 主按钮 | `linear-gradient(180deg, #121a78, #010544)` + 顶部 14% 白色内高光 | `Button variant="primary"`、当前页码、筛选滑块 |
+| 头像环 | `conic-gradient(#010544, #6d28d9, #ce57c1, #0d9488)` | 页眉、卖家卡、个人中心头像 |
+
+---
+
+## 4. 排版
+
+字体：系统栈（SF Pro / Segoe UI Variable / PingFang SC / 微软雅黑），**不引入 Web 字体**（构建离线可用）。
 
 | 层级 | 类 | 场景 |
 | :--- | :--- | :--- |
-| Display | `text-3xl font-semibold tracking-tight` | 落地页 / 大盘页面标题（每页 ≤ 1 个） |
-| H1 | `text-2xl font-semibold` | 页面标题 |
-| H2 | `text-lg font-semibold` | 区块标题 |
-| H3 / CardTitle | `text-base font-semibold` | 卡片、表单分组 |
-| Body | `text-sm leading-relaxed` | 正文、表格单元格（默认） |
-| Caption | `text-xs text-muted` | 辅助信息、时间、样本量 |
-| KPI 数字 | `text-2xl sm:text-3xl font-semibold tabular-nums` | 指标卡主数字 |
-| 价格（卡片） | `text-xl font-semibold tabular-nums text-ink` | 挂牌价 |
-
-中文正文行高不低于 `leading-relaxed`（1.625）；单行标题使用 `leading-snug` 并配合 `line-clamp-2`。
-
-### 3.2 数字强制规范
-
-- **金额**：一律 `formatPrice()`（`¥1,680`，整数元）+ `tabular-nums`；表格内右对齐。原价使用 `text-muted line-through text-xs`。
-- **KPI / 指标 / 计数 / 百分比 / 天数**：`tabular-nums`，百分比保留 1 位小数；环比上期基数 `< 5` 时只显示绝对增减（如「+3」），不显示百分比。
-- **样本量**：所有统计结论旁标注 `n=38`（`text-xs text-muted tabular-nums`）；`n < 3` 显示「样本不足」。
-- **日期**：统一 `Asia/Shanghai`，列表用 `formatDateTimeShanghai`，图表横轴用 `MM-DD`。
+| Display | `text-[32px] sm:text-5xl font-semibold tracking-[-0.03em] leading-[1.06~1.12]` | 市场 Hero（每页 ≤ 1） |
+| Page H1 | `text-[28px] sm:text-[32~36px] font-semibold tracking-[-0.02~-0.03em]` | 页面标题 |
+| Eyebrow | `text-[11px] font-semibold uppercase tracking-[0.16em] text-muted` + 左侧 24px 兰紫→皇家紫短线 | 标题上方的双语栏目标识 |
+| H2 | `text-xl / text-2xl font-semibold tracking-[-0.02em]` | 区块标题 |
+| CardTitle | `text-[15px] font-semibold tracking-[-0.01em]` | 卡片 |
+| KPI | `text-[26~32px] font-semibold tracking-[-0.03em] text-brand tabular-nums` | 指标卡主数字 |
+| 价格（卡片 / 详情） | `text-[22px]` / `text-[34px] font-semibold text-brand tabular-nums` | 挂牌价 |
+| Body / Caption | `text-sm leading-relaxed` / `text-xs text-muted` | 正文 / 辅助 |
 
 ---
 
-## 4. 布局与信息密度
+## 5. 布局、圆角与高程
 
-### 4.1 断点与容器
-
-- 容器：`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8`，与顶部导航对齐。
-- 间距阶梯：`gap-2 / 3 / 4 / 6 / 8`（8px 基线），区块间 `space-y-6`（大盘）或 `space-y-8`（展示页）。
-- 圆角：卡片 `rounded-xl`，按钮/输入/徽章 `rounded-lg` / `rounded-md`。阴影仅用 1px 微阴影，不用大投影。
-
-### 4.2 买家交易大厅 — 移动端优先卡片流
-
-- 网格：`grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4`。
-- 车辆卡片结构（自上而下）：4:3 封面图（`aspect-[4/3] object-cover`，左上角 `VehicleStatusBadge`）→ 标题（`line-clamp-2`）→ 价格行（挂牌价 + 划线原价 + 保值率）→ 属性标签（牌照 / 电池 / 车龄，最多 3 个 `Badge variant="neutral"`）→ 交割地标（`text-xs text-muted`）。
-- 触控目标 ≥ 40px（`Button size="md"` 高 40px）；筛选栏在移动端折叠为底部抽屉或横向滚动 Chip。
-- 加载态使用 `VehicleCardSkeleton`，数量与首屏卡片数一致，避免布局跳动。
-
-### 4.3 卖家工作台 / 管理员大盘 — 桌面端优先高密度
-
-- KPI 行：`grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6`；每张 KPI 卡 = 标签（Caption）+ 主数字（KPI 数字）+ 变化量/样本量（Caption）。
-- 图表区：`grid gap-4 lg:grid-cols-2`，趋势图可 `lg:col-span-2` 通栏。
-- 数据表：
-  - 表头 `bg-canvas text-xs font-medium text-muted`，行高 `h-11`，单元格 `px-3 text-sm`；
-  - 行分隔 `divide-y divide-border`，悬停 `hover:bg-canvas`，不使用斑马纹；
-  - 数字列右对齐 + `tabular-nums`；状态列使用语义徽章；操作列右对齐，使用 `Button variant="ghost" size="sm"`；
-  - 小屏外包 `overflow-x-auto`，首列可 `sticky left-0 bg-surface`。
-- 空数据：表格/图表内部使用 `EmptyState size="compact"`；整页空态使用默认尺寸并提供下一步操作。
+- 容器：`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8`；区块间距 `space-y-6`（工作台 / 大盘）或 `space-y-10`（展示页）。
+- 圆角：展示面 `rounded-3xl`（24px）· 卡片 `rounded-2xl`（16px）· 按钮 / 输入 `rounded-[10px]~xl` · 徽章 / 芯片 `rounded-full`。
+- 高程（午夜蓝调阴影，不用纯黑）：
+  - 卡片：`0 1px 2px rgba(1,5,68,.04), 0 8px 24px -12px rgba(1,5,68,.08)`
+  - 悬停：`0 26px 48px -24px rgba(109,40,217,.5)`（带皇家紫色偏）
+  - Midnight 展示面：`0 40px 90px -48px rgba(1,5,68,.9)`
+- 玻璃：浅色 `bg-white/75~80 backdrop-blur-xl`（页眉、筛选坞）；深色 `.xj-glass-dark`（白 5.5% + 12% 白描边 + 内高光）。
+- **防溢出**：`<main>` 带 `overflow-x-clip`；所有光晕 / 光束 / 肌理层自带 `overflow-hidden`；入场动画禁止水平位移。390px 视口下 `scrollWidth ≤ 395` 为硬指标。
 
 ---
 
-## 5. 组件规范（`@/components/ui`）
+## 6. 动效系统（`MotionPrimitives.tsx` + `globals.css`）
 
-| 组件 | 规则 |
+### 6.1 Token
+
+| Token | 值 | 用途 |
+| :--- | :--- | :--- |
+| `EASE_OUT_EXPO` | `cubic-bezier(0.22, 1, 0.36, 1)` | 过渡、计数、图片交叉淡化 |
+| `SPRING_SOFT` | `spring · stiffness 260 · damping 24` | 进入编排、面板显现、卡片抬升 |
+| `SPRING_SNAPPY` | `spring · stiffness 420 · damping 32` | 共享元素滑块、筛选芯片 |
+| `STAGGER` | `0.04s` | 兄弟元素错峰 |
+| ECharts | `animationDuration 900 · cubicOut`，更新 600ms | 图表入场 / 切换 |
+
+### 6.2 原语
+
+| 原语 | 说明 | 用法要点 |
+| :--- | :--- | :--- |
+| `MotionProvider` | `<MotionConfig reducedMotion="user">`，包裹根布局 | 全局唯一 |
+| `SpotlightCard` | 鼠标跟踪的径向聚光：兰紫→皇家紫→碧色光沿边框（遮罩 padding 环）流动 + 表面微光；弹簧抬升 3px | 光层 `pointer-events-none`；忽略触控 / 笔输入；**不得**设置 `data-slot="card"` |
+| `BorderBeam` | 纯 CSS `@keyframes border-beam` + `offset-path: rect()` 的彗星光束 | `radius` 与宿主圆角一致；自带 `overflow-hidden`；减弱动效时隐藏 |
+| `FadeInStagger` / `FadeInItem` | 父子变体编排，默认挂载即播（首屏），`inView` 时 `once + amount:"some"` | 只做 `opacity + y`，禁止 `x` 与 >1 的缩放 |
+| `MotionSection` | 独立显现块，`trigger="mount"`（首屏）或 `"inView"`（滚动） | 市场卡片：前 4 张 `mount`，其余 `inView` |
+| `Reveal` | 仅挂载的淡入上移，无退出阶段 | 标签页面板 / 切换内容；首屏传 `active={false}`，保证 SSR 不隐藏 |
+| `SlidingTabPill` | `layoutId` 共享元素滑块（`SPRING_SNAPPY`），圆角经 style 传入以便缩放校正 | 仅渲染在选中项内；容器 `relative isolate`，滑块 `z-0`，标签 `relative z-10`；`layoutId` 由 `useId()` 派生 |
+| `AnimatedNumber` | 计数器：首次进入视口从 0 递增，后续在新旧值间缓动；逐帧写入文本节点，不触发 React 重渲染 | 终值精确等于格式化结果；**不得**用于被精确读取并参与计算的计数（如「N 条」待核查数） |
+
+### 6.3 CSS 关键帧
+
+`xj-shimmer`（骨架屏扫光）· `xj-aurora`（环境光漂移 18s）· `xj-live-ping`（在售 / 已接受实时脉冲点）· `border-beam`（光束）· `xj-rise` / `xj-float`（备用）。
+`.xj-shine` 为主按钮悬停高光扫过（仅 `@media (hover:hover)`）。
+
+### 6.4 规则
+
+1. 首屏（Hero、页眉、首行卡片、页面标题）用 **挂载动画**；滚动区块用 **一次性视口动画**，永远不会卡在 `opacity: 0`。
+2. 被点击 / 读取的交互元素及其祖先不得有无限循环的位移 / 缩放（保证自动化 "stable" 判定与可用性）；循环动画只放在 `aria-hidden` 装饰子元素上。
+3. 标签页切换不使用 `AnimatePresence` 退出动画，任何时刻 DOM 中只有一个 `tabpanel`。
+4. `prefers-reduced-motion`：Framer 变换 / 布局动画降级为瞬时，CSS 光束 / 脉冲 / 漂移 / 扫光全部停止，计数直接显示终值。
+5. 只在客户端组件中使用 Framer；服务端组件通过 `children` 组合客户端原语（禁止向客户端组件传函数 props）。
+
+---
+
+## 7. 组件规范（`@/components/ui`）
+
+| 组件 | 变体 / 规则 |
 | :--- | :--- |
-| `Button` | `primary` 每个视图区域最多 1 个；`danger` 仅用于不可逆操作并配二次确认；异步提交统一传 `loading`（自动禁用 + `aria-busy`）。 |
-| `Card*` | 内边距统一 `px-5`；需要分隔操作时使用 `CardFooter`（自带上边框）。 |
-| `Badge` | `neutral / brand / accent / warning / danger / outline` 六种；业务状态必须使用语义包装组件，禁止手写颜色。 |
-| `RoleBadge` 等 | 文案直接取自 `src/lib/constants/xjtlu.ts`，保证全站中文一致。 |
-| `Input / Textarea / Select` | 错误态只通过 `aria-invalid="true"` 驱动（红色描边），并以 `aria-describedby` 关联 `FieldError` 的 `id`。 |
-| `Skeleton*` | 形状与真实内容一致；遵守 `prefers-reduced-motion`。 |
-| `EmptyState` | 图标（Lucide，`strokeWidth 1.75`）+ 一句标题 + 一句说明 + 可选操作。文案说明「为什么空」与「下一步做什么」。 |
+| `Button` | `primary`（午夜蓝渐变 + 内高光 + 悬停扫光）· `secondary` · `outline` · `ghost` · `danger` · `light`（深色底主 CTA）· `glass`（深色底次 CTA）；按压 `active:scale-[0.98]`；`loading` 自动禁用 + `aria-busy`；`buttonVariants()` 已内置冲突合并 |
+| `Card` | `default` · `interactive`（悬停抬升）· `showcase`（Midnight）· `flat`；圆角 16px；`CardFooter` 带浅底分隔；`data-slot="card"` 为稳定契约 |
+| `Badge` | `neutral / brand / accent / orchid / iris / warning / danger / outline / midnight`；`dot` 静态点、`pulse` 实时脉冲点；`VehicleStatusBadge(AVAILABLE)` 与 `ReservationStatusBadge(ACCEPTED)` 自动脉冲 |
+| `RoleBadge` | 买家视角 = brand · 卖家视角 = orchid · 管理员 = midnight；文案来自常量，页眉中首个出现的视角徽章必须可见 |
+| `Input / Textarea / Select` | 10px 圆角 + 微阴影；聚焦 = 皇家紫描边 + 4px 兰紫光晕；错误态仅由 `aria-invalid` 驱动 |
+| `Skeleton` | 扫光骨架（`tone="dark"` 用于 Midnight 面）；形状与真实布局一致 |
+| `EmptyState` | 浮起的白色图标砖 + 顶部兰紫光斑；标题说明「为什么空」，操作说明「下一步」 |
 
-**语义状态色映射（全站唯一来源：`badge.tsx`）**
-
-| 状态 | 颜色 | 状态 | 颜色 |
-| :--- | :--- | :--- | :--- |
-| 在售中 `AVAILABLE` | accent | 待卖家确认 `PENDING` | warning |
-| 已预订 `RESERVED` | warning | 已接受 `ACCEPTED` | accent |
-| 已成交 `SOLD` | brand | 已完成交割 `COMPLETED` | brand |
-| 已下架 `OFF_SHELF` | neutral | 已拒绝 `REJECTED` | danger |
-| 定价待核查 `PENDING_REVIEW` | warning | 已取消 / 已超时 | neutral |
-| 已驳回 `REJECTED` | danger | 正常展示 `APPROVED` | neutral |
-
-**焦点环**：按钮 `outline-2 outline-offset-2 outline-brand`（危险按钮为 `outline-danger`）；输入框为 `border-brand` + 25% 透明外描边。禁止 `outline-none` 而不提供替代样式。
+**焦点环**：`outline-2 outline-offset-2 outline-iris`；深色底改 `outline-white`；危险按钮 `outline-danger`。
 
 ---
 
-## 6. ECharts 可视化规范
+## 8. 页面模式
 
-图表统一通过 `src/components/charts/EChartBox.tsx` 渲染（按需引入 `echarts/core`，默认注入 `CHART_PALETTE` 与字体）。
-
-### 6.1 配色顺序
-
-`CHART_PALETTE = [#1e3a5f, #0f766e, #b45309, #be123c, #475569]`
-
-- 系列 1 永远是 brand（成交额、主指标），系列 2 为 accent（成交量、正向指标），第 3 个起才使用 warning / muted。
-- `danger` 只用于异常点、异常定价、负向指标，不作为普通分类色。
-- 单一图表系列数 ≤ 5；更多分类（如 6 个品牌）时使用同一色相的透明度梯度或改为横向条形图排序。
-- 面积图填充使用主色 8%–12% 透明度纯色，**不使用渐变**。
-
-### 6.2 坐标轴与网格
-
-```ts
-const axisBase = {
-  axisLine: { lineStyle: { color: "#e2e8f0" } },
-  axisTick: { show: false },
-  axisLabel: { color: "#475569", fontSize: 11 },
-  splitLine: { lineStyle: { color: "#e2e8f0", type: "dashed" } },
-  nameTextStyle: { color: "#475569", fontSize: 11 },
-};
-const gridBase = { left: 8, right: 16, top: 36, bottom: 8, containLabel: true };
-```
-
-- 金额轴标签使用 `¥` + 千分位（大于 1 万用 `1.2万`）；百分比轴固定 `0%–100%` 时显式设 `min/max`。
-- 双轴图：左轴金额（brand），右轴数量（accent），轴名颜色与系列色对应；右轴 `splitLine.show = false` 避免双网格。
-- 时间轴按 `Asia/Shanghai` 补齐缺失日期为 0，标签 `MM-DD`。
-
-### 6.3 Tooltip 与图例
-
-```ts
-const tooltipBase = {
-  trigger: "axis",
-  backgroundColor: "#ffffff",
-  borderColor: "#e2e8f0",
-  borderWidth: 1,
-  padding: [8, 12],
-  textStyle: { color: "#0f172a", fontSize: 12 },
-  extraCssText: "border-radius:8px;box-shadow:0 4px 12px rgba(15,23,42,0.08);font-variant-numeric:tabular-nums;",
-  axisPointer: { type: "line", lineStyle: { color: "#94a3b8", type: "dashed" } },
-};
-const legendBase = { top: 0, right: 0, icon: "roundRect", itemWidth: 10, itemHeight: 10,
-  textStyle: { color: "#475569", fontSize: 12 } };
-```
-
-- Tooltip 数值右对齐、带单位，并在末行附样本量 `n`。
-- 图例放右上角；单系列图隐藏图例，在卡片标题中说明指标。
-
-### 6.4 与卡片容器的统一
-
-- 图表永远放在 `Card` 中：`CardHeader`（标题 + 一句口径说明 + 右侧时间范围切换 `7D/30D/90D/6M`）→ `CardContent`（`EChartBox height={280~320}`）。
-- 图表背景透明（继承 `surface`），不设置 ECharts `title`，标题交给卡片。
-- 加载中使用同高度 `Skeleton`；无数据使用 `EmptyState size="compact"`，不渲染空坐标轴。
-- 每个图表必须设置 `ariaLabel`，描述图表主题与结论。
-
-### 6.5 各核心图表约定
-
-| 图表 | 规格 |
-| :--- | :--- |
-| 双轴趋势 | 柱（新增上架，muted 40%）+ 柱（成交量，accent）+ 折线（成交额，brand，`smooth: false`，`symbol: "none"`） |
-| 车龄 × 保值率散点 | 点 brand 60% 透明，`symbolSize 8`；趋势拟合线 accent 虚线；按牌照分组时绿牌 = accent、无牌 = muted |
-| 品牌价格箱线图 | 箱体 `surface` 填充 + brand 描边；异常值散点 danger |
-| 校区供需 | 分组柱：供给 brand / 需求 accent；`barMaxWidth 24` |
-| 转化漏斗 | 四段从 brand 到 brand 40% 透明的单色梯度，标签显示数量与环节转化率 |
+- **页眉**：粘性玻璃条（`bg-white/75 backdrop-blur-xl`）+ 顶部三色发丝线；官方横版标识 + 「二手电动车平台 / E-Bike Exchange · 2006–2026」；主导航为白色胶囊轨道 + `SlidingTabPill`，角色入口带碧色脉冲点；移动端抽屉 `AnimatePresence` 高度展开。
+- **页脚**：Midnight 编辑式页脚（校徽锁定组合、校训、导航、二十周年玻璃牌、非官方声明）。
+- **市场 Hero（`MarketHero`）**：Midnight 便当盒 —— 左栏（校徽、实时交易大厅胶囊、辉光标题、白色 + 玻璃 CTA、三枚保障玻璃药丸「西浦邮箱实名 / 预约后解锁联系方式 / 五区地标线下验车」），右栏实时遥测（在售计数器、五区供给柱、成交中位价入口、5 校区直达胶囊 `/?campusZone=…`）。双光束绕边。
+- **筛选坞**：白色玻璃指令条，搜索 44px 高；激活筛选以弹簧芯片出现（`移除筛选：…` 无障碍名不变）。
+- **车辆卡片**：`SpotlightCard` 包裹整卡链接；4:3 图悬停放大 1.04；左上状态（玻璃 + 脉冲）、右上图片数（午夜玻璃）；`h3` 标题后**紧跟** `p`「品牌 型号 · 车龄 N 个月」；午夜蓝价格、竞争力药丸（含趋势图标）、规格标签、虚线分隔的地标与卖家行。
+- **认证页**：左 5 栏 Midnight 展示面板（`AuthShowcase`：校徽 + 二十周年、宣言、三张能力卡、校训引语），右 7 栏表单；移动端表单在前。登录身份切换为滑块分段控件；演示快捷填充：买家 = 碧色、卖家 = 兰紫、管理员 = 午夜蓝 + 琥珀钥匙。
+- **工作台**：双语 eyebrow 标题 → `SpotlightCard` KPI 砖（计数器）→ 白色滑块分段标签 → 午夜蓝滑块状态筛选 → 卡片列表（`Reveal` 切换）。
+- **数据大盘**：KPI 砖 + 计数器；时间范围为午夜蓝滑块单选组（`role="radio"`）；管理视图标签为渐变下划线滑块；图表卡左侧 4px 渐变竖条；表格卡 `overflow-hidden`、首列吸附。
 
 ---
 
-## 7. 文案与图标
+## 9. ECharts 可视化规范
 
-- 中文全角标点；数字与中文之间加空格（「车龄 12 个月」）。
-- 按钮动词开头：「发起预约」「接受预约」「确认成交」「导出 CSV」。
-- 图标统一 Lucide，尺寸跟随按钮（14/16/20px），线宽默认；图标不单独承载含义，必须配文字或 `aria-label`。
-- 演示数据声明保留在页脚：「演示数据与图片仅作功能展示」。
+`CHART_PALETTE = [#010544, #0d9488, #ce57c1, #7c3aed, #d97706, #be123c, #4e5370]`
+
+`CHART_COLORS`：`primary / brand`（同值 `#010544`）· `accent #0D9488` · `orchid #CE57C1` · `violet #7C3AED` · `warning #D97706` · `danger #BE123C` · `muted #4e5370` · `lavender #c9c5e3` · `ink / border / surface / pointer`。
+
+- **填充**：柱体使用 `verticalGradient(top, bottom)`（供给 `#2a2f9e→#010544`、需求 / 成交 `#2dd4bf→#0d9488`、参考价兰紫→紫罗兰）；折线面积用 `areaGradient(violet, .22~.24)` 向轴渐隐。
+- **折线**：允许 `smooth: 0.25`，但必须 `smoothMonotone: "x"`，确保曲线不在数据点之间越界（不出现虚假的负值或峰值）。
+- **漏斗**：`#010544 → #2e1a8c → #6d28d9 → #ce57c1` 四段，前三段白字、末段 ink 字。
+- **箱线图**：箱体皇家紫→午夜蓝淡渐变 + 午夜蓝描边；离群点 danger 带白描边；悬停兰紫高亮。
+- **价格位置条**：Q1–Q3 兰紫 / 紫罗兰渐变圆头带、中位价午夜蓝刻度、本车标记（碧色 / 高于市场时 danger）带同色辉光。
+- **Tooltip（磨砂）**：`backgroundColor rgba(255,255,255,0.96)`、`borderColor #e4e2f0`、`padding [10,14]`、`border-radius 14px`、`box-shadow 0 18px 40px -18px rgba(1,5,68,.35)`、`backdrop-filter: blur(10px)`、`tabular-nums`；行内色点为圆点，末行附样本量 `n`。
+- 坐标轴、图例、网格沿用 `chartAxisBase / chartLegendBase / chartGridBase`（发丝线 `#e4e2f0`、标签 `#4e5370`）。每个图表必须有描述结论的 `ariaLabel`，容器 `role="img"`。
+
+---
+
+## 10. 无障碍与 E2E 契约（改版不可破坏）
+
+- 区域：`region "在售车辆"`（h2 文本必须纯净）、`region "筛选与排序"`、`region "经营核心指标"`、`region "核心图表"`、`region "行情图表"`。
+- 控件：品牌筛选 `combobox "品牌"`、芯片 `button "移除筛选：品牌：九号"`、登录 `tab "买家登录 / 卖家登录"` + 对应 `tabpanel`、`textbox "邮箱"`、`label "密码"`（页面 / 面板内唯一，禁止再出现含「密码」的 `aria-label`）、`button "以买家身份登录"`、`textbox "管理员邮箱"`、`button "登录管理后台"`、`radio "近 6 个月"`、`tab "审计日志"`、`button "通过上架"`、`button "导出车辆 CSV"`。
+- 结构：车辆卡片 `h3 + p` 相邻且 `p` 以「品牌 型号 · 车龄」开头；卡片内「在售中」唯一；`[data-slot="card"]` 不得嵌套；`img[src^="/api/v1/images/"]` 每张上传图唯一、`input[type=file]` 唯一。
+- 文本：页眉首个「买家视角 / 卖家视角」可见；`我的经营数据`、`全站数据大盘`、`实时定价建议`、`我的预约与收藏`、`当前为卖家视角`、`异常定价待核查预警`（「N 条」不做计数动画）、`HTTP 403 · 权限受限`、`统计口径：近 6 个月…`。
+- 隐私：卖家联系方式只在 `viewer.unlockedContact` / 预约 `ACCEPTED` 分支渲染，成交后重新隐藏。
+- 稳定性：无水合不一致（SSR 与首帧输出一致）、静态资源路径正确（任何 404 / console error 都会使 E2E 失败）。

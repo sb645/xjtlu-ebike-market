@@ -12,17 +12,43 @@ import { formatPrice } from "@/lib/utils";
 /*            Shared chart chrome (ui-design-spec §6.2 / §6.3 verbatim)        */
 /* -------------------------------------------------------------------------- */
 
+/** Official XJTLU VI palette for ECharts (keys mirror `globals.css` tokens). */
 export const CHART_COLORS = {
+  primary: CHART_PALETTE[0],
+  /** Alias of `primary` — XJTLU Midnight Navy #010544. */
   brand: CHART_PALETTE[0],
   accent: CHART_PALETTE[1],
-  warning: CHART_PALETTE[2],
-  danger: CHART_PALETTE[3],
-  muted: CHART_PALETTE[4],
-  ink: "#0f172a",
-  border: "#e2e8f0",
+  orchid: CHART_PALETTE[2],
+  violet: CHART_PALETTE[3],
+  warning: CHART_PALETTE[4],
+  danger: CHART_PALETTE[5],
+  muted: CHART_PALETTE[6],
+  lavender: "#c9c5e3",
+  ink: "#090d2e",
+  border: "#e4e2f0",
   surface: "#ffffff",
-  pointer: "#94a3b8",
+  pointer: "#a29fc0",
 } as const;
+
+/** Vertical gradient fill (top → bottom) for bars and areas. */
+export function verticalGradient(top: string, bottom: string) {
+  return {
+    type: "linear" as const,
+    x: 0,
+    y: 0,
+    x2: 0,
+    y2: 1,
+    colorStops: [
+      { offset: 0, color: top },
+      { offset: 1, color: bottom },
+    ],
+  };
+}
+
+/** Soft area wash that fades out towards the axis. */
+export function areaGradient(color: string, strength = 0.22) {
+  return verticalGradient(withAlpha(color, strength), withAlpha(color, 0));
+}
 
 export const chartAxisBase = {
   axisLine: { lineStyle: { color: CHART_COLORS.border } },
@@ -42,13 +68,13 @@ export const chartGridBase = {
 
 export const chartTooltipBase = {
   trigger: "axis",
-  backgroundColor: CHART_COLORS.surface,
+  backgroundColor: "rgba(255,255,255,0.96)",
   borderColor: CHART_COLORS.border,
   borderWidth: 1,
-  padding: [8, 12],
+  padding: [10, 14],
   textStyle: { color: CHART_COLORS.ink, fontSize: 12 },
   extraCssText:
-    "border-radius:8px;box-shadow:0 4px 12px rgba(15,23,42,0.08);font-variant-numeric:tabular-nums;",
+    "border-radius:14px;box-shadow:0 18px 40px -18px rgba(1,5,68,0.35),0 2px 6px rgba(1,5,68,0.06);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-variant-numeric:tabular-nums;",
   axisPointer: { type: "line", lineStyle: { color: CHART_COLORS.pointer, type: "dashed" } },
 } as const;
 
@@ -61,7 +87,7 @@ export const chartLegendBase = {
   textStyle: { color: CHART_COLORS.muted, fontSize: 12 },
 } as const;
 
-/** `#1e3a5f` + 0.4 → `rgba(30,58,95,0.4)` — transparency instead of gradients. */
+/** `#010544` + 0.4 → `rgba(1,5,68,0.4)`. */
 export function withAlpha(hex: string, alpha: number): string {
   const value = hex.replace("#", "");
   const r = Number.parseInt(value.slice(0, 2), 16);
@@ -95,17 +121,17 @@ export function formatPercent(value: number | null, digits = 1): string {
 /** One tooltip row: coloured dot, label, right-aligned tabular value. */
 export function tooltipRow(color: string, label: string, value: string): string {
   return `<div style="display:flex;align-items:center;gap:8px;min-width:168px;line-height:20px">
-<span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${color}"></span>
-<span style="color:#475569">${label}</span>
-<span style="margin-left:auto;font-weight:600;color:#0f172a">${value}</span></div>`;
+<span style="display:inline-block;width:8px;height:8px;border-radius:999px;background:${color}"></span>
+<span style="color:#4e5370">${label}</span>
+<span style="margin-left:auto;font-weight:600;color:#090d2e">${value}</span></div>`;
 }
 
 export function tooltipTitle(text: string): string {
-  return `<div style="font-weight:600;color:#0f172a;margin-bottom:4px">${text}</div>`;
+  return `<div style="font-weight:600;color:#010544;margin-bottom:6px">${text}</div>`;
 }
 
 export function tooltipFootnote(text: string): string {
-  return `<div style="margin-top:6px;padding-top:6px;border-top:1px solid #e2e8f0;color:#475569;font-size:11px">${text}</div>`;
+  return `<div style="margin-top:8px;padding-top:6px;border-top:1px dashed #e4e2f0;color:#4e5370;font-size:11px">${text}</div>`;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -200,15 +226,17 @@ export function BrandPriceBoxplotChart({ items, height = 300 }: BrandPriceBoxplo
           data: drawable.map((item) => item.stats),
           boxWidth: [12, 36],
           itemStyle: {
-            color: CHART_COLORS.surface,
+            color: verticalGradient(withAlpha(CHART_COLORS.violet, 0.12), withAlpha(CHART_COLORS.brand, 0.04)),
             borderColor: CHART_COLORS.brand,
             borderWidth: 1.5,
           },
           emphasis: {
             itemStyle: {
-              color: withAlpha(CHART_COLORS.brand, 0.08),
-              borderColor: CHART_COLORS.brand,
+              color: verticalGradient(withAlpha(CHART_COLORS.orchid, 0.22), withAlpha(CHART_COLORS.violet, 0.08)),
+              borderColor: CHART_COLORS.violet,
               borderWidth: 2,
+              shadowBlur: 12,
+              shadowColor: withAlpha(CHART_COLORS.violet, 0.3),
             },
           },
         },
@@ -216,8 +244,12 @@ export function BrandPriceBoxplotChart({ items, height = 300 }: BrandPriceBoxplo
           name: "离群挂牌价",
           type: "scatter",
           data: outliers,
-          symbolSize: 7,
-          itemStyle: { color: withAlpha(CHART_COLORS.danger, 0.85) },
+          symbolSize: 8,
+          itemStyle: {
+            color: withAlpha(CHART_COLORS.danger, 0.85),
+            borderColor: CHART_COLORS.surface,
+            borderWidth: 1.5,
+          },
         },
       ],
     };
@@ -278,7 +310,7 @@ export function CampusSupplyDemandChart({ items, height = 300 }: CampusSupplyDem
       legend: { ...chartLegendBase, data: ["在售供给", "需求（预约 + 收藏）"] },
       tooltip: {
         ...chartTooltipBase,
-        axisPointer: { type: "shadow", shadowStyle: { color: withAlpha(CHART_COLORS.border, 0.5) } },
+        axisPointer: { type: "shadow", shadowStyle: { color: withAlpha(CHART_COLORS.violet, 0.06) } },
         formatter: (params: Array<{ dataIndex: number }>) => {
           const item = items[params[0]?.dataIndex ?? -1];
           if (!item) return "";
@@ -313,14 +345,20 @@ export function CampusSupplyDemandChart({ items, height = 300 }: CampusSupplyDem
           barMaxWidth: 24,
           barGap: "20%",
           data: items.map((item) => item.activeSupply),
-          itemStyle: { color: CHART_COLORS.brand, borderRadius: [3, 3, 0, 0] },
+          itemStyle: {
+            color: verticalGradient("#2a2f9e", CHART_COLORS.brand),
+            borderRadius: [6, 6, 0, 0],
+          },
         },
         {
           name: "需求（预约 + 收藏）",
           type: "bar",
           barMaxWidth: 24,
           data: items.map((item) => item.totalDemand),
-          itemStyle: { color: CHART_COLORS.accent, borderRadius: [3, 3, 0, 0] },
+          itemStyle: {
+            color: verticalGradient("#2dd4bf", CHART_COLORS.accent),
+            borderRadius: [6, 6, 0, 0],
+          },
         },
       ],
     }),

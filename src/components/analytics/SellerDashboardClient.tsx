@@ -16,6 +16,7 @@ import {
 import Link from "next/link";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import {
+  areaGradient,
   CHART_COLORS,
   chartAxisBase,
   chartGridBase,
@@ -25,9 +26,17 @@ import {
   tooltipFootnote,
   tooltipRow,
   tooltipTitle,
+  verticalGradient,
   withAlpha,
 } from "@/components/analytics/PublicInsightsCharts";
 import { EChartBox } from "@/components/charts/EChartBox";
+import {
+  AnimatedNumber,
+  FadeInItem,
+  FadeInStagger,
+  MotionSection,
+  SpotlightCard,
+} from "@/components/motion/MotionPrimitives";
 import {
   Badge,
   Button,
@@ -65,6 +74,9 @@ function formatDiff(value: number) {
   return `${sign}${Math.abs(value).toFixed(1)}%`;
 }
 
+/** Midnight → Iris → Violet → Orchid progression for 4-step funnels. */
+const FUNNEL_COLORS = ["#010544", "#2e1a8c", "#6d28d9", "#ce57c1"] as const;
+
 export interface SellerDashboardClientProps {
   initialData: SellerDashboardDto;
 }
@@ -93,22 +105,26 @@ export function SellerDashboardClient({ initialData }: SellerDashboardClientProp
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="space-y-1.5">
+      <MotionSection
+        as="header"
+        trigger="mount"
+        className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between"
+      >
+        <div className="space-y-2">
           <nav aria-label="面包屑" className="flex items-center gap-2 text-xs text-muted">
             <Link
               href="/seller"
-              className={cn("rounded hover:text-brand hover:underline", focusRingClass)}
+              className={cn("rounded hover:text-iris hover:underline", focusRingClass)}
             >
               卖家工作台
             </Link>
             <span aria-hidden="true">/</span>
-            <Badge variant="accent">
+            <Badge variant="orchid">
               <BarChart3 aria-hidden="true" />
               卖家经营看板
             </Badge>
           </nav>
-          <h1 className="text-3xl font-semibold tracking-tight text-ink">我的经营数据</h1>
+          <h1 className="text-[30px] font-semibold tracking-[-0.03em] text-ink sm:text-[36px]">我的经营数据</h1>
           <p className="text-sm text-muted">
             统计口径：本人全部挂牌车辆 · 生成于{" "}
             <span className="tabular-nums">{formatDateTimeShanghai(data.generatedAt)}</span>
@@ -134,18 +150,18 @@ export function SellerDashboardClient({ initialData }: SellerDashboardClientProp
           <p aria-live="polite" className="h-4 text-xs text-muted">
             {loading ? (
               <span className="inline-flex items-center gap-1.5">
-                <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin" />
+                <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin text-iris" />
                 正在重新聚合经营数据…
               </span>
             ) : null}
           </p>
         </div>
-      </header>
+      </MotionSection>
 
       {error ? (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/20 bg-danger/8 px-4 py-3 text-sm text-danger"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/20 bg-danger/8 px-4 py-3 text-sm text-danger"
         >
           <span className="flex items-center gap-2">
             <TriangleAlert aria-hidden="true" className="size-4" />
@@ -224,19 +240,29 @@ function KpiCard({
   footer,
 }: {
   label: string;
-  value: string;
+  /** Plain text or animated numerals (text content stays tabular-number only). */
+  value: ReactNode;
   unit?: string;
   footer: ReactNode;
 }) {
   return (
-    <Card className="gap-2 p-5">
-      <p className="text-xs font-medium text-muted">{label}</p>
-      <p className="flex items-baseline gap-1">
-        <span className="text-2xl font-semibold text-ink tabular-nums sm:text-3xl">{value}</span>
-        {unit ? <span className="text-sm text-muted">{unit}</span> : null}
-      </p>
-      <p className="text-xs leading-relaxed text-muted tabular-nums">{footer}</p>
-    </Card>
+    <FadeInItem className="flex">
+      <SpotlightCard className="flex w-full">
+        <Card className="w-full gap-2 p-5">
+          <div className="flex items-center gap-2">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-gradient-to-br from-iris to-orchid" />
+            <p className="text-xs font-medium text-muted">{label}</p>
+          </div>
+          <p className="flex items-baseline gap-1">
+            <span className="text-[26px] font-semibold tracking-[-0.03em] text-brand tabular-nums sm:text-[30px]">
+              {value}
+            </span>
+            {unit ? <span className="text-sm text-muted">{unit}</span> : null}
+          </p>
+          <p className="text-xs leading-relaxed text-muted tabular-nums">{footer}</p>
+        </Card>
+      </SpotlightCard>
+    </FadeInItem>
   );
 }
 
@@ -249,23 +275,41 @@ function SellerKpiRow({ kpis }: { kpis: SellerDashboardDto["kpis"] }) {
       : null;
 
   return (
-    <section aria-label="经营核心指标" className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
+    <FadeInStagger
+      as="section"
+      aria-label="经营核心指标"
+      className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6"
+    >
       <KpiCard
         label="在售车辆 / 总挂牌"
-        value={`${nf(kpis.activeListings)} / ${nf(kpis.totalListings)}`}
+        value={
+          <>
+            <AnimatedNumber value={kpis.activeListings} /> / <AnimatedNumber value={kpis.totalListings} />
+          </>
+        }
         unit="辆"
         footer={`已预订 ${nf(kpis.reservedListings)} · 已成交 ${nf(kpis.soldListings)}`}
       />
       <KpiCard
         label="累计撮合成交额"
-        value={formatPrice(kpis.facilitatedGmv)}
+        value={<AnimatedNumber value={Math.round(kpis.facilitatedGmv)} prefix="¥" />}
         footer={`${nf(kpis.soldListings)} 笔成交`}
       />
-      <KpiCard label="去重浏览量" value={nf(kpis.totalViews)} unit="次" footer="已排除本人自浏览" />
-      <KpiCard label="累计收藏数" value={nf(kpis.totalFavorites)} unit="次" footer="买家加入收藏夹次数" />
+      <KpiCard
+        label="去重浏览量"
+        value={<AnimatedNumber value={kpis.totalViews} />}
+        unit="次"
+        footer="已排除本人自浏览"
+      />
+      <KpiCard
+        label="累计收藏数"
+        value={<AnimatedNumber value={kpis.totalFavorites} />}
+        unit="次"
+        footer="买家加入收藏夹次数"
+      />
       <KpiCard
         label="预约数 & 转化率"
-        value={nf(kpis.totalReservations)}
+        value={<AnimatedNumber value={kpis.totalReservations} />}
         unit="次"
         footer={
           <>
@@ -282,14 +326,14 @@ function SellerKpiRow({ kpis }: { kpis: SellerDashboardDto["kpis"] }) {
           <>
             平台中位 {platformDays !== null ? `${platformDays} 天` : "—"}
             {daysGap !== null && Math.abs(daysGap) >= 0.05 ? (
-              <span className={cn("ml-1 font-medium", daysGap < 0 ? "text-accent" : "text-warning")}>
+              <span className={cn("ml-1 font-medium", daysGap < 0 ? "text-accent-strong" : "text-warning")}>
                 （{daysGap < 0 ? "快" : "慢"} {Math.abs(daysGap).toFixed(1)} 天）
               </span>
             ) : null}
           </>
         }
       />
-    </section>
+    </FadeInStagger>
   );
 }
 
@@ -311,22 +355,27 @@ function ChartCard({
   children: ReactNode;
 }) {
   return (
-    <Card className={cn("min-w-0", className)}>
-      <CardHeader>
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="min-w-0 space-y-1">
-            <CardTitle>{title}</CardTitle>
-            <CardDescription>{description}</CardDescription>
+    <MotionSection as="div" className={cn("min-w-0", className)}>
+      <Card className="h-full min-w-0">
+        <CardHeader>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0 space-y-1">
+              <div className="flex items-center gap-2">
+                <span aria-hidden="true" className="h-4 w-1 rounded-full bg-gradient-to-b from-iris to-orchid" />
+                <CardTitle>{title}</CardTitle>
+              </div>
+              <CardDescription>{description}</CardDescription>
+            </div>
+            {meta ? (
+              <Badge variant="neutral" className="shrink-0 tabular-nums">
+                {meta}
+              </Badge>
+            ) : null}
           </div>
-          {meta ? (
-            <Badge variant="neutral" className="shrink-0 tabular-nums">
-              {meta}
-            </Badge>
-          ) : null}
-        </div>
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
+        </CardHeader>
+        <CardContent>{children}</CardContent>
+      </Card>
+    </MotionSection>
   );
 }
 
@@ -338,7 +387,7 @@ function PriceComparisonChart({ items }: { items: SellerDashboardDto["priceCompa
       legend: { ...chartLegendBase, data: ["我的挂牌价", "同类参考中位价"] },
       tooltip: {
         ...chartTooltipBase,
-        axisPointer: { type: "shadow", shadowStyle: { color: withAlpha(CHART_COLORS.muted, 0.06) } },
+        axisPointer: { type: "shadow", shadowStyle: { color: withAlpha(CHART_COLORS.violet, 0.06) } },
         formatter: (params: Array<{ dataIndex: number }>) => {
           const item = items[params[0]?.dataIndex ?? -1];
           if (!item) return "";
@@ -346,7 +395,7 @@ function PriceComparisonChart({ items }: { items: SellerDashboardDto["priceCompa
             tooltipTitle(item.label) +
             tooltipRow(CHART_COLORS.brand, "我的挂牌价", formatPrice(item.askingPrice)) +
             tooltipRow(
-              withAlpha(CHART_COLORS.muted, 0.5),
+              CHART_COLORS.orchid,
               "同类参考中位价",
               item.peerMedianPrice !== null ? formatPrice(item.peerMedianPrice) : "样本不足",
             ) +
@@ -384,14 +433,17 @@ function PriceComparisonChart({ items }: { items: SellerDashboardDto["priceCompa
           barMaxWidth: 24,
           barGap: "20%",
           data: items.map((item) => item.askingPrice),
-          itemStyle: { color: CHART_COLORS.brand, borderRadius: [2, 2, 0, 0] },
+          itemStyle: { color: verticalGradient("#2a2f9e", CHART_COLORS.brand), borderRadius: [6, 6, 0, 0] },
         },
         {
           name: "同类参考中位价",
           type: "bar",
           barMaxWidth: 24,
           data: items.map((item) => item.peerMedianPrice ?? "-"),
-          itemStyle: { color: withAlpha(CHART_COLORS.muted, 0.45), borderRadius: [2, 2, 0, 0] },
+          itemStyle: {
+            color: verticalGradient(withAlpha(CHART_COLORS.orchid, 0.55), withAlpha(CHART_COLORS.violet, 0.3)),
+            borderRadius: [6, 6, 0, 0],
+          },
         },
       ],
     };
@@ -427,7 +479,6 @@ function PriceComparisonChart({ items }: { items: SellerDashboardDto["priceCompa
 
 function SellerFunnel({ steps }: { steps: FunnelStepDto[] }) {
   const option = useMemo<EChartsCoreOption>(() => {
-    const alphas = [1, 0.8, 0.6, 0.4];
     return {
       tooltip: {
         ...chartTooltipBase,
@@ -468,8 +519,8 @@ function SellerFunnel({ steps }: { steps: FunnelStepDto[] }) {
           data: steps.map((step, index) => ({
             name: step.label,
             value: step.count,
-            itemStyle: { color: withAlpha(CHART_COLORS.brand, alphas[index] ?? 0.4) },
-            label: { color: index < 2 ? "#ffffff" : CHART_COLORS.ink },
+            itemStyle: { color: FUNNEL_COLORS[index] ?? CHART_COLORS.orchid },
+            label: { color: index < 3 ? "#ffffff" : CHART_COLORS.ink },
           })),
         },
       ],
@@ -497,7 +548,7 @@ function SellerFunnel({ steps }: { steps: FunnelStepDto[] }) {
         height={240}
         ariaLabel={`个人转化漏斗：${steps.map((s) => `${s.label}${s.count}`).join("，")}，总体转化率 ${overall?.toFixed(1)}%`}
       />
-      <dl className="grid grid-cols-2 divide-border overflow-hidden rounded-lg border border-border text-sm sm:grid-cols-4 sm:divide-x">
+      <dl className="grid grid-cols-2 divide-border/70 overflow-hidden rounded-xl border border-border/80 text-sm sm:grid-cols-4 sm:divide-x">
         {steps.slice(1).map((step, index) => {
           const prev = steps[index];
           const rate = prev && prev.count > 0 ? (step.count / prev.count) * 100 : null;
@@ -510,9 +561,9 @@ function SellerFunnel({ steps }: { steps: FunnelStepDto[] }) {
             </div>
           );
         })}
-        <div className="flex flex-col gap-0.5 bg-canvas px-3 py-2">
+        <div className="flex flex-col gap-0.5 bg-gradient-to-br from-iris/[0.07] to-orchid/[0.07] px-3 py-2">
           <dt className="text-xs font-medium text-ink">总体转化</dt>
-          <dd className="font-semibold text-brand tabular-nums">
+          <dd className="font-semibold text-iris tabular-nums">
             {overall !== null ? `${overall.toFixed(2)}%` : "—"}
           </dd>
         </div>
@@ -570,18 +621,20 @@ function DailyActivityChart({ points }: { points: SellerDailyActivityPointDto[] 
           yAxisIndex: 1,
           barMaxWidth: 12,
           data: points.map((p) => p.reservations),
-          itemStyle: { color: CHART_COLORS.accent, borderRadius: [2, 2, 0, 0] },
+          itemStyle: { color: verticalGradient("#2dd4bf", CHART_COLORS.accent), borderRadius: [4, 4, 0, 0] },
         },
         {
           name: "去重浏览",
           type: "line",
           yAxisIndex: 0,
-          smooth: false,
+          smooth: 0.25,
+          // Monotone smoothing never overshoots between points (no fake dips below 0).
+          smoothMonotone: "x",
           symbol: "none",
           data: points.map((p) => p.views),
-          lineStyle: { color: CHART_COLORS.brand, width: 2 },
+          lineStyle: { color: CHART_COLORS.brand, width: 2.5 },
           itemStyle: { color: CHART_COLORS.brand },
-          areaStyle: { color: withAlpha(CHART_COLORS.brand, 0.08) },
+          areaStyle: { color: areaGradient(CHART_COLORS.violet, 0.24) },
           z: 3,
         },
       ],
@@ -623,7 +676,7 @@ function DiffCell({ row }: { row: SellerDashboardVehicleRowDto }) {
       <span
         className={cn(
           "text-xs font-medium tabular-nums",
-          diff > 0 ? "text-warning" : diff < 0 ? "text-accent" : "text-muted",
+          diff > 0 ? "text-warning" : diff < 0 ? "text-accent-strong" : "text-muted",
         )}
       >
         {diff > 0 ? "高于" : diff < 0 ? "低于" : "持平"}
@@ -635,7 +688,7 @@ function DiffCell({ row }: { row: SellerDashboardVehicleRowDto }) {
 
 function VehiclePerformanceTable({ vehicles }: { vehicles: SellerDashboardVehicleRowDto[] }) {
   return (
-    <Card>
+    <Card className="overflow-hidden">
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
@@ -655,7 +708,7 @@ function VehiclePerformanceTable({ vehicles }: { vehicles: SellerDashboardVehicl
         {vehicles.length === 0 ? (
           <EmptyState size="compact" icon={Store} title="暂无车辆数据" />
         ) : (
-          <div className="overflow-x-auto border-t border-border">
+          <div className="overflow-x-auto border-t border-border/70">
             <table className="w-full min-w-[1040px] text-sm">
               <thead className="bg-canvas text-xs font-medium text-muted">
                 <tr className="h-10 text-left">
@@ -679,12 +732,12 @@ function VehiclePerformanceTable({ vehicles }: { vehicles: SellerDashboardVehicl
                 {vehicles.map((v) => {
                   const editable = v.status === "AVAILABLE" || v.status === "OFF_SHELF";
                   return (
-                    <tr key={v.id} className="group h-11 hover:bg-canvas">
-                      <td className="sticky left-0 z-10 max-w-64 bg-surface px-3 py-2 pl-5 group-hover:bg-canvas">
+                    <tr key={v.id} className="group h-11 transition-colors hover:bg-canvas">
+                      <td className="sticky left-0 z-10 max-w-64 bg-surface px-3 py-2 pl-5 transition-colors group-hover:bg-canvas">
                         <Link
                           href={`/vehicles/${v.id}`}
                           className={cn(
-                            "inline-flex max-w-full items-center gap-1 truncate rounded font-medium text-ink hover:text-brand hover:underline",
+                            "inline-flex max-w-full items-center gap-1 truncate rounded font-medium text-ink hover:text-iris hover:underline",
                             focusRingClass,
                           )}
                         >
@@ -728,7 +781,7 @@ function VehiclePerformanceTable({ vehicles }: { vehicles: SellerDashboardVehicl
                       <td className="px-3 text-right text-xs whitespace-nowrap text-muted tabular-nums">
                         {v.status === "SOLD" && v.daysToSell !== null ? (
                           <>
-                            <span className="font-medium text-brand">{v.daysToSell.toFixed(1)}</span> 天售出
+                            <span className="font-medium text-iris">{v.daysToSell.toFixed(1)}</span> 天售出
                           </>
                         ) : (
                           <>

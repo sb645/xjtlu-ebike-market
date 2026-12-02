@@ -30,6 +30,7 @@ import {
   ModerationStatusBadge,
   RoleBadge,
   Select,
+  Skeleton,
   VehicleStatusBadge,
   type BadgeVariant,
 } from "@/components/ui";
@@ -140,8 +141,8 @@ function FeedbackBanner({ feedback, onDismiss }: { feedback: Feedback; onDismiss
     <div
       role={success ? "status" : "alert"}
       className={cn(
-        "flex items-start justify-between gap-3 rounded-lg border px-4 py-2.5 text-sm",
-        success ? "border-accent/20 bg-accent/8 text-accent" : "border-danger/20 bg-danger/8 text-danger",
+        "flex items-start justify-between gap-3 rounded-xl border px-4 py-2.5 text-sm",
+        success ? "border-accent/25 bg-accent/8 text-accent-strong" : "border-danger/20 bg-danger/8 text-danger",
       )}
     >
       <div className="flex items-start gap-2">
@@ -356,10 +357,13 @@ function PanelShell({
   footer: ReactNode;
 }) {
   return (
-    <Card>
+    <Card className="overflow-hidden">
       <CardHeader className="gap-4">
         <div className="space-y-1">
-          <CardTitle>{title}</CardTitle>
+          <div className="flex items-center gap-2">
+            <span aria-hidden="true" className="h-4 w-1 rounded-full bg-gradient-to-b from-iris to-orchid" />
+            <CardTitle>{title}</CardTitle>
+          </div>
           <CardDescription>{description}</CardDescription>
         </div>
         <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">{toolbar}</div>
@@ -367,7 +371,7 @@ function PanelShell({
         {error ? (
           <div
             role="alert"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/20 bg-danger/8 px-4 py-2.5 text-sm text-danger"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/20 bg-danger/8 px-4 py-2.5 text-sm text-danger"
           >
             <span>{error}</span>
             <Button variant="outline" size="sm" onClick={onRetry}>
@@ -395,7 +399,7 @@ function TableSkeletonRows({ cols }: { cols: number }) {
       {Array.from({ length: 5 }, (_, i) => (
         <tr key={i} className="h-14">
           <td colSpan={cols} className="px-5">
-            <div className="h-4 w-full animate-pulse rounded bg-canvas motion-reduce:animate-none" />
+            <Skeleton className="h-4 w-full rounded" />
           </td>
         </tr>
       ))}
@@ -526,7 +530,7 @@ export function AdminVehiclesPanel({ initialModerationStatus = "ALL", onDataChan
       onRetry={() => setReloadToken((t) => t + 1)}
       footer={<Pagination data={list.data} loading={list.loading} onPage={setPage} />}
     >
-      <div className="overflow-x-auto border-t border-border">
+      <div className="overflow-x-auto border-t border-border/70">
         <table className="w-full min-w-[1120px] text-sm">
           <thead className="bg-canvas text-xs font-medium text-muted">
             <tr className="h-10 text-left">
@@ -700,7 +704,7 @@ function InlineVehicleEditor({
         e.preventDefault();
         if (!tooShort) onSubmit();
       }}
-      className="ml-auto flex w-64 flex-col gap-2 rounded-lg border border-danger/20 bg-danger/4 p-2.5 text-left"
+      className="ml-auto flex w-64 flex-col gap-2 rounded-xl border border-danger/20 bg-danger/4 p-2.5 text-left"
     >
       <p className="text-xs font-medium text-danger">
         {reject ? "驳回后车辆将从市场隐藏" : `确认下架「${title}」？`}
@@ -848,7 +852,7 @@ export function AdminUsersPanel({ onDataChanged }: AdminUsersPanelProps) {
       onRetry={() => setReloadToken((t) => t + 1)}
       footer={<Pagination data={list.data} loading={list.loading} onPage={setPage} />}
     >
-      <div className="overflow-x-auto border-t border-border">
+      <div className="overflow-x-auto border-t border-border/70">
         <table className="w-full min-w-[1000px] text-sm">
           <thead className="bg-canvas text-xs font-medium text-muted">
             <tr className="h-10 text-left">
@@ -935,7 +939,7 @@ export function AdminUsersPanel({ onDataChanged }: AdminUsersPanelProps) {
                             e.preventDefault();
                             void updateStatus(row, "BANNED", reason.trim() || undefined);
                           }}
-                          className="ml-auto flex w-64 flex-col gap-2 rounded-lg border border-danger/20 bg-danger/4 p-2.5 text-left"
+                          className="ml-auto flex w-64 flex-col gap-2 rounded-xl border border-danger/20 bg-danger/4 p-2.5 text-left"
                         >
                           <p className="text-xs leading-relaxed font-medium text-danger">
                             封禁后将立即吊销该账号所有在线会话
@@ -1125,7 +1129,7 @@ export function AdminAuditLogsPanel() {
       onRetry={() => setReloadToken((t) => t + 1)}
       footer={<Pagination data={list.data} loading={list.loading} onPage={setPage} />}
     >
-      <div className="overflow-x-auto border-t border-border">
+      <div className="overflow-x-auto border-t border-border/70">
         <table className="w-full min-w-[980px] text-sm">
           <thead className="bg-canvas text-xs font-medium text-muted">
             <tr className="h-10 text-left">

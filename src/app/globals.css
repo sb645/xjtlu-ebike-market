@@ -1,28 +1,224 @@
 @import "tailwindcss";
 
+/* ==========================================================================
+   XJTLU E-Bike Exchange · Design System v2
+   Official XJTLU VI palette (Midnight Navy 2766 C + Orchid Magenta 252 C)
+   on a Silk Alabaster canvas. Spec: docs/ui-design-spec.md
+   ========================================================================== */
+
 @theme inline {
-  --color-canvas: #f8fafc;
-  --color-surface: #ffffff;
-  --color-ink: #0f172a;
-  --color-muted: #475569;
-  --color-border: #e2e8f0;
-  --color-brand: #1e3a5f;
-  --color-brand-hover: #162d4a;
-  --color-accent: #0f766e;
+  /* Surfaces & ink */
+  --color-canvas: #f7f6fb; /* Silk Alabaster — page canvas */
+  --color-surface: #ffffff; /* Specular white cards */
+  --color-ink: #090d2e; /* Midnight slate ink */
+  --color-muted: #4e5370; /* Cool slate — 7.5:1 on white */
+  --color-border: #e4e2f0; /* Lavender-grey hairline */
+
+  /* XJTLU visual identity */
+  --color-brand: #010544; /* XJTLU Midnight Navy · Pantone 2766 C */
+  --color-brand-hover: #0c1366;
+  --color-midnight: #010544;
+  --color-midnight-2: #0a0f5c;
+  --color-orchid: #ce57c1; /* XJTLU Orchid Magenta · Pantone 252 C */
+  --color-orchid-strong: #a3369a; /* Orchid text on light surfaces (AA) */
+  --color-iris: #6d28d9; /* Royal Iris */
+  --color-violet: #7c3aed;
+
+  /* Semantic */
+  --color-accent: #0d9488; /* Campus Green-Plate Jade */
+  --color-accent-strong: #0f766e; /* Jade text on light surfaces (AA) */
   --color-warning: #b45309;
   --color-danger: #be123c;
+
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@layer base {
-  body {
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
-    font-family:
-      -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
-      "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+@theme {
+  --animate-shimmer: xj-shimmer 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  --animate-aurora: xj-aurora 18s ease-in-out infinite alternate;
+  --animate-rise: xj-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-live-ping: xj-live-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+  --animate-float-slow: xj-float 9s ease-in-out infinite;
+}
+
+/* ------------------------------- Keyframes ------------------------------- */
+
+@keyframes xj-shimmer {
+  100% {
+    transform: translateX(100%);
   }
 }
 
+@keyframes xj-aurora {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(4%, 5%, 0) scale(1.08);
+  }
+  100% {
+    transform: translate3d(-3%, 2%, 0) scale(0.96);
+  }
+}
+
+@keyframes xj-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes xj-live-ping {
+  75%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@keyframes xj-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes border-beam {
+  to {
+    offset-distance: 100%;
+  }
+}
+
+/* ---------------------------------- Base --------------------------------- */
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+    scroll-padding-top: 5.5rem;
+  }
+
+  body {
+    background-color: #f7f6fb;
+    /* Faint orchid / jade light leaking in under the header — never tiles. */
+    background-image:
+      radial-gradient(56rem 26rem at 6% -11rem, rgba(206, 87, 193, 0.09), transparent 70%),
+      radial-gradient(48rem 24rem at 94% -9rem, rgba(13, 148, 136, 0.07), transparent 70%);
+    background-repeat: no-repeat;
+    color: #090d2e;
+    font-family:
+      -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI",
+      "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    font-feature-settings: "kern";
+  }
+
+  ::selection {
+    background-color: rgba(206, 87, 193, 0.22);
+    color: #090d2e;
+  }
+}
+
+/* ------------------------------- Components ------------------------------ */
+
+@layer components {
+  /* Paint only an element's padding ring (use with p-px). Powers SpotlightCard
+     border glows and BorderBeam without extra DOM borders. */
+  .xj-ring-mask {
+    padding: var(--xj-ring-width, 1px);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+
+  /* BorderBeam runner: a comet-shaped gradient travelling the rounded rect. */
+  .xj-beam {
+    position: absolute;
+    aspect-ratio: 1;
+    offset-path: rect(0 auto auto 0 round var(--xj-beam-radius, 24px));
+    offset-distance: 0%;
+    animation: border-beam var(--xj-beam-duration, 9s) linear infinite;
+    animation-delay: var(--xj-beam-delay, 0s);
+  }
+
+  /* Specular sweep for primary actions (pseudo-element sits under the label). */
+  .xj-shine::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(
+      110deg,
+      transparent 25%,
+      rgba(255, 255, 255, 0.22) 45%,
+      rgba(255, 255, 255, 0.06) 55%,
+      transparent 70%
+    );
+    transform: translateX(-120%);
+    transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (hover: hover) {
+    .xj-shine:hover::before {
+      transform: translateX(120%);
+    }
+  }
+
+  /* Luminous highlight typography — orchid → violet → jade. */
+  .xj-gradient-text {
+    background-image: linear-gradient(100deg, #e48ad9 0%, #ce57c1 22%, #8b5cf6 55%, #2dd4bf 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Same idea, deepened for AA contrast on light surfaces. */
+  .xj-gradient-text-deep {
+    background-image: linear-gradient(100deg, #a3369a 0%, #6d28d9 55%, #0f766e 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* 2px XJTLU tri-tone hairline (Midnight → Orchid → Jade). */
+  .xj-hairline {
+    background-image: linear-gradient(90deg, #010544 0%, #6d28d9 38%, #ce57c1 62%, #0d9488 100%);
+  }
+
+  /* Frosted glass tile for dark Midnight canvases. */
+  .xj-glass-dark {
+    background-color: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
+      0 12px 32px -16px rgba(0, 0, 0, 0.5);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+  }
+}
+
+/* ------------------------------- Utilities ------------------------------- */
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xj-beam {
+    animation: none;
+    opacity: 0;
+  }
+
+  .xj-shine::before {
+    display: none;
+  }
 }

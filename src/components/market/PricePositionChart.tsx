@@ -128,7 +128,21 @@ export function PricePositionChart({ reference, askingPrice }: PricePositionChar
             [stats.q3, 0],
           ],
           symbol: "none",
-          lineStyle: { color: withAlpha(CHART_COLORS.brand, 0.22), width: 22, cap: "butt" },
+          lineStyle: {
+            color: {
+              type: "linear",
+              x: 0,
+              y: 0,
+              x2: 1,
+              y2: 0,
+              colorStops: [
+                { offset: 0, color: withAlpha(CHART_COLORS.violet, 0.2) },
+                { offset: 1, color: withAlpha(CHART_COLORS.orchid, 0.24) },
+              ],
+            },
+            width: 22,
+            cap: "round",
+          },
           z: 2,
         },
         {
@@ -157,8 +171,9 @@ export function PricePositionChart({ reference, askingPrice }: PricePositionChar
           itemStyle: {
             color: markerColor,
             borderColor: CHART_COLORS.surface,
-            borderWidth: 2,
-            shadowBlur: 0,
+            borderWidth: 2.5,
+            shadowBlur: 12,
+            shadowColor: withAlpha(markerColor, 0.45),
           },
           label: {
             show: true,
@@ -219,14 +234,20 @@ export function PricePositionChart({ reference, askingPrice }: PricePositionChar
         height={160}
         ariaLabel={`价格位置图：本车挂牌价 ${formatPrice(askingPrice)}，同类参考中位价 ${formatPrice(stats.median)}，${position}，样本量 ${sampleSize}`}
       />
-      <dl className="grid grid-cols-5 divide-x divide-border rounded-lg border border-border bg-canvas/60">
+      <dl className="grid grid-cols-5 divide-x divide-border/70 overflow-hidden rounded-xl border border-border/80 bg-canvas/60">
         {stops.map((stop) => (
-          <div key={stop.label} className="flex flex-col items-center gap-0.5 px-1 py-2">
+          <div
+            key={stop.label}
+            className={cn(
+              "flex flex-col items-center gap-0.5 px-1 py-2.5",
+              stop.strong && "bg-gradient-to-b from-iris/[0.08] to-orchid/[0.06]",
+            )}
+          >
             <dt className="text-[11px] text-muted">{stop.label}</dt>
             <dd
               className={cn(
                 "text-xs tabular-nums sm:text-sm",
-                stop.strong ? "font-semibold text-brand" : "text-ink",
+                stop.strong ? "font-semibold text-iris" : "text-ink",
               )}
             >
               {formatPrice(stop.value)}

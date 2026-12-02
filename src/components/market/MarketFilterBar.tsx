@@ -1,6 +1,7 @@
 "use client";
 
 import type { BatteryType, CampusZone, LicenseType } from "@prisma/client";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ChevronLeft,
   ChevronRight,
@@ -22,6 +23,7 @@ import {
   Label,
   Select,
 } from "@/components/ui";
+import { SPRING_SNAPPY } from "@/components/motion/MotionPrimitives";
 import {
   BATTERY_TYPE_LABELS,
   CAMPUS_ZONE_LABELS,
@@ -183,8 +185,12 @@ export function MarketFilterBar({ applied, availableBrands, total }: MarketFilte
   return (
     <section
       aria-label="筛选与排序"
-      className="rounded-xl border border-border bg-surface shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+      className="relative rounded-2xl border border-border/90 bg-white/80 shadow-[0_1px_2px_rgba(1,5,68,0.04),0_16px_40px_-28px_rgba(1,5,68,0.35)] backdrop-blur-xl"
     >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-6 -top-px h-px bg-gradient-to-r from-transparent via-orchid/50 to-transparent"
+      />
       <form onSubmit={handleSubmit} noValidate>
         {/* Row 1 — keyword + sort */}
         <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
@@ -192,7 +198,7 @@ export function MarketFilterBar({ applied, availableBrands, total }: MarketFilte
             <div className="relative min-w-0 flex-1">
               <Search
                 aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
+                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-iris/70"
               />
               <Input
                 type="search"
@@ -202,10 +208,10 @@ export function MarketFilterBar({ applied, availableBrands, total }: MarketFilte
                 placeholder="搜索品牌、型号或标题，如「九号 F90M」"
                 aria-label="关键词搜索"
                 maxLength={60}
-                className="pl-9"
+                className="h-11 rounded-xl bg-white pl-10 text-[15px] sm:text-sm"
               />
             </div>
-            <Button type="submit" variant="primary" disabled={isPending}>
+            <Button type="submit" variant="primary" className="h-11 rounded-xl px-5" disabled={isPending}>
               搜索
             </Button>
           </div>
@@ -213,7 +219,7 @@ export function MarketFilterBar({ applied, availableBrands, total }: MarketFilte
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
-              className="lg:hidden"
+              className="h-11 rounded-xl lg:hidden"
               aria-expanded={expanded}
               aria-controls={panelId}
               onClick={() => setExpanded((open) => !open)}
@@ -221,7 +227,7 @@ export function MarketFilterBar({ applied, availableBrands, total }: MarketFilte
               <SlidersHorizontal aria-hidden="true" />
               筛选
               {advancedCount > 0 ? (
-                <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] leading-5 text-white tabular-nums">
+                <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-gradient-to-br from-brand to-iris px-1.5 text-[11px] leading-5 text-white tabular-nums">
                   {advancedCount}
                 </span>
               ) : null}
@@ -231,6 +237,7 @@ export function MarketFilterBar({ applied, availableBrands, total }: MarketFilte
             </label>
             <div className="w-full min-w-40 sm:w-44">
               <Select
+                className="h-11 rounded-xl"
                 id={`${ids}-sort`}
                 value={applied.sort}
                 onChange={(event) => applySelect({ sort: event.target.value as MarketSortOption })}
@@ -249,7 +256,7 @@ export function MarketFilterBar({ applied, availableBrands, total }: MarketFilte
         <div
           id={panelId}
           className={cn(
-            "border-t border-border px-4 py-4",
+            "border-t border-border/70 px-4 py-4",
             expanded ? "block" : "hidden lg:block",
           )}
         >
@@ -368,7 +375,7 @@ export function MarketFilterBar({ applied, availableBrands, total }: MarketFilte
               type="checkbox"
               checked={applied.includeReserved}
               onChange={(event) => applySelect({ includeReserved: event.target.checked })}
-              className="size-4 rounded border-border accent-brand"
+              className="size-4 rounded border-border accent-iris"
             />
             包含已预订车辆
             <span className="text-xs text-muted">（默认仅显示可预约的在售车辆）</span>
@@ -377,11 +384,11 @@ export function MarketFilterBar({ applied, availableBrands, total }: MarketFilte
       </form>
 
       {/* Row 3 — result count + removable chips */}
-      <div className="flex flex-wrap items-center gap-2 border-t border-border bg-canvas/60 px-4 py-2.5 text-sm">
+      <div className="flex flex-wrap items-center gap-2 rounded-b-2xl border-t border-border/70 bg-canvas/70 px-4 py-2.5 text-sm">
         <p className="mr-1 text-muted" aria-live="polite">
           {isPending ? (
             <span className="inline-flex items-center gap-1.5">
-              <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin" />
+              <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin text-iris" />
               正在更新结果…
             </span>
           ) : (
@@ -390,22 +397,30 @@ export function MarketFilterBar({ applied, availableBrands, total }: MarketFilte
             </>
           )}
         </p>
-        {chips.map((chip) => (
-          <button
-            key={chip.key}
-            type="button"
-            onClick={() => navigate(chip.remove)}
-            disabled={isPending}
-            aria-label={`移除筛选：${chip.label}`}
-            className={cn(
-              "inline-flex h-7 items-center gap-1 rounded-md border border-brand/15 bg-brand/8 px-2 text-xs font-medium text-brand tabular-nums transition-colors hover:border-brand/30 disabled:opacity-60",
-              focusRingClass,
-            )}
-          >
-            {chip.label}
-            <X aria-hidden="true" className="size-3" />
-          </button>
-        ))}
+        <AnimatePresence mode="popLayout">
+          {chips.map((chip, index) => (
+            <motion.button
+              key={chip.key}
+              layout
+              initial={{ opacity: 0, scale: 0.85 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.85 }}
+              transition={{ ...SPRING_SNAPPY, delay: index * 0.03 }}
+              type="button"
+              onClick={() => navigate(chip.remove)}
+              disabled={isPending}
+              aria-label={`移除筛选：${chip.label}`}
+              className={cn(
+                "group inline-flex h-7 items-center gap-1 rounded-full border border-iris/20 bg-white px-2.5 text-xs font-medium text-brand tabular-nums shadow-[0_1px_2px_rgba(1,5,68,0.06)] transition-colors hover:border-orchid/40 hover:bg-orchid/[0.06] disabled:opacity-60",
+                focusRingClass,
+              )}
+            >
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-gradient-to-br from-orchid to-iris" />
+              {chip.label}
+              <X aria-hidden="true" className="size-3 text-muted transition-colors group-hover:text-orchid-strong" />
+            </motion.button>
+          ))}
+        </AnimatePresence>
         {chips.length > 0 ? (
           <Button
             variant="ghost"
@@ -517,10 +532,10 @@ export function MarketPagination({ applied, totalPages }: MarketPaginationProps)
                 aria-current={item === page ? "page" : undefined}
                 aria-label={`第 ${item} 页`}
                 className={cn(
-                  "inline-flex size-10 items-center justify-center rounded-lg text-sm font-medium tabular-nums transition-colors",
+                  "inline-flex size-10 items-center justify-center rounded-xl text-sm font-medium tabular-nums transition-colors",
                   focusRingClass,
                   item === page
-                    ? "bg-brand text-white"
+                    ? "bg-[linear-gradient(180deg,#121a78_0%,#010544_100%)] text-white shadow-[0_6px_16px_-8px_rgba(1,5,68,0.7)]"
                     : "text-ink hover:bg-surface hover:ring-1 hover:ring-border",
                 )}
               >

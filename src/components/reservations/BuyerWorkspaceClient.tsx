@@ -27,6 +27,11 @@ import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent, type KeyboardEvent } from "react";
 import { VehicleCard, VehiclePhotoPlaceholder } from "@/components/market/VehicleCard";
 import {
+  MotionSection,
+  Reveal,
+  SlidingTabPill,
+} from "@/components/motion/MotionPrimitives";
+import {
   Badge,
   Button,
   buttonVariants,
@@ -93,12 +98,13 @@ export function BuyerRoleBoundary({ activeRole, canSwitchToBuyer }: BuyerRoleBou
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-      <Card>
-        <CardHeader className="gap-3">
+    <MotionSection as="div" trigger="mount" className="mx-auto max-w-2xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+      <Card className="relative overflow-hidden">
+        <div aria-hidden="true" className="xj-hairline h-0.5 w-full" />
+        <CardHeader className="gap-3 pt-6">
           <span
             aria-hidden="true"
-            className="inline-flex size-11 items-center justify-center rounded-full bg-warning/8 text-warning ring-1 ring-warning/25"
+            className="inline-flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-warning/15 to-orchid/10 text-warning ring-1 ring-warning/20"
           >
             {isAdmin ? <ShieldCheck className="size-5" /> : <TriangleAlert className="size-5" />}
           </span>
@@ -139,19 +145,19 @@ export function BuyerRoleBoundary({ activeRole, canSwitchToBuyer }: BuyerRoleBou
           ) : (
             <p className="text-sm text-muted">
               当前账号暂未开通买家能力，请前往
-              <Link href="/profile" className="mx-0.5 font-medium text-brand hover:underline">
+              <Link href="/profile" className="mx-0.5 font-medium text-iris hover:text-brand hover:underline">
                 个人中心
               </Link>
               查看身份权限。
             </p>
           )}
-          <Link href="/" className="inline-flex items-center gap-1 text-sm text-brand hover:underline">
+          <Link href="/" className="inline-flex items-center gap-1 text-sm text-iris hover:text-brand hover:underline">
             返回市场大厅
             <ArrowRight aria-hidden="true" className="size-3.5" />
           </Link>
         </CardContent>
       </Card>
-    </div>
+    </MotionSection>
   );
 }
 
@@ -174,6 +180,12 @@ export function BuyerWorkspaceClient({ workspace }: { workspace: BuyerWorkspaceD
   const [tab, setTab] = useState<TabKey>("reservations");
   const [filter, setFilter] = useState<FilterKey>("ALL");
   const [removedFavorites, setRemovedFavorites] = useState<ReadonlySet<string>>(new Set());
+  const [panelTouched, setPanelTouched] = useState(false);
+
+  function selectTab(next: TabKey) {
+    setTab(next);
+    setPanelTouched(true);
+  }
 
   const { reservations } = workspace;
   const favorites = workspace.favorites.filter((v) => !removedFavorites.has(v.id));
@@ -196,15 +208,19 @@ export function BuyerWorkspaceClient({ workspace }: { workspace: BuyerWorkspaceD
     if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
     event.preventDefault();
     const next: TabKey = tab === "reservations" ? "favorites" : "reservations";
-    setTab(next);
+    selectTab(next);
     document.getElementById(`${tabsId}-tab-${next}`)?.focus();
   }
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold text-ink">我的预约与收藏</h1>
+      <MotionSection as="div" trigger="mount" className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-2">
+          <p className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">
+            <span aria-hidden="true" className="h-px w-6 bg-gradient-to-r from-orchid to-iris" />
+            Buyer Workspace · 买家视角
+          </p>
+          <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-ink sm:text-[32px]">我的预约与收藏</h1>
           <p className="text-sm text-muted">
             跟踪看车预约进度；卖家接受后解锁双方联系方式，线下验车后在此确认成交。
           </p>
@@ -213,9 +229,13 @@ export function BuyerWorkspaceClient({ workspace }: { workspace: BuyerWorkspaceD
           <ShoppingBag aria-hidden="true" />
           继续逛市场
         </Link>
-      </div>
+      </MotionSection>
 
-      <div role="tablist" aria-label="买家工作区" className="flex gap-1 border-b border-border">
+      <div
+        role="tablist"
+        aria-label="买家工作区"
+        className="relative isolate inline-flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-border/80 bg-white/70 p-1 shadow-[0_1px_2px_rgba(1,5,68,0.04)] backdrop-blur"
+      >
         {tabs.map((t) => {
           const selected = tab === t.key;
           const Icon = t.icon;
@@ -228,25 +248,32 @@ export function BuyerWorkspaceClient({ workspace }: { workspace: BuyerWorkspaceD
               aria-selected={selected}
               aria-controls={`${tabsId}-panel-${t.key}`}
               tabIndex={selected ? 0 : -1}
-              onClick={() => setTab(t.key)}
+              onClick={() => selectTab(t.key)}
               onKeyDown={onTabKeyDown}
               className={cn(
-                "-mb-px inline-flex h-11 items-center gap-2 rounded-t-lg border-b-2 px-3 text-sm font-medium transition-colors",
+                "relative inline-flex h-10 shrink-0 items-center rounded-xl px-4 text-sm font-medium transition-colors duration-200",
                 focusRingClass,
-                selected
-                  ? "border-brand text-brand"
-                  : "border-transparent text-muted hover:text-ink",
+                selected ? "text-brand" : "text-muted hover:text-ink",
               )}
             >
-              <Icon aria-hidden="true" className="size-4" />
-              {t.label}
-              <span
-                className={cn(
-                  "rounded-md px-1.5 text-xs tabular-nums",
-                  selected ? "bg-brand/8 text-brand" : "bg-canvas text-muted",
-                )}
-              >
-                {t.count}
+              {selected ? (
+                <SlidingTabPill
+                  layoutId={`${tabsId}-tab-pill`}
+                  radius={12}
+                  className="z-0 bg-white shadow-[0_1px_2px_rgba(1,5,68,0.1),0_8px_20px_-10px_rgba(109,40,217,0.5)] ring-1 ring-border/80"
+                />
+              ) : null}
+              <span className="relative z-10 inline-flex items-center gap-2">
+                <Icon aria-hidden="true" className="size-4" />
+                {t.label}
+                <span
+                  className={cn(
+                    "rounded-full px-1.5 text-xs tabular-nums",
+                    selected ? "bg-iris/[0.08] text-iris" : "bg-canvas text-muted",
+                  )}
+                >
+                  {t.count}
+                </span>
               </span>
             </button>
           );
@@ -260,49 +287,70 @@ export function BuyerWorkspaceClient({ workspace }: { workspace: BuyerWorkspaceD
           aria-labelledby={`${tabsId}-tab-reservations`}
           className="space-y-4"
         >
-          <div className="flex flex-wrap gap-2" role="group" aria-label="按状态筛选">
-            {FILTERS.map((f) => (
-              <button
-                key={f.key}
-                type="button"
-                aria-pressed={filter === f.key}
-                onClick={() => setFilter(f.key)}
-                className={cn(
-                  "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
-                  focusRingClass,
-                  filter === f.key
-                    ? "border-brand/25 bg-brand/8 text-brand"
-                    : "border-border bg-surface text-muted hover:text-ink",
-                )}
-              >
-                {f.label}
-                <span className="tabular-nums">{countFor(f.key)}</span>
-              </button>
-            ))}
+          <div
+            className="relative isolate inline-flex max-w-full flex-wrap gap-1 rounded-2xl border border-border/80 bg-white/60 p-1"
+            role="group"
+            aria-label="按状态筛选"
+          >
+            {FILTERS.map((f) => {
+              const pressed = filter === f.key;
+              return (
+                <button
+                  key={f.key}
+                  type="button"
+                  aria-pressed={pressed}
+                  onClick={() => {
+                    setFilter(f.key);
+                    setPanelTouched(true);
+                  }}
+                  className={cn(
+                    "relative inline-flex h-8 items-center rounded-xl px-3 text-xs font-medium transition-colors duration-200",
+                    focusRingClass,
+                    pressed ? "text-white" : "text-muted hover:text-ink",
+                  )}
+                >
+                  {pressed ? (
+                    <SlidingTabPill
+                      layoutId={`${tabsId}-filter-pill`}
+                      radius={12}
+                      className="z-0 bg-[linear-gradient(180deg,#121a78,#010544)] shadow-[0_6px_14px_-8px_rgba(1,5,68,0.8)]"
+                    />
+                  ) : null}
+                  <span className="relative z-10 inline-flex items-center gap-1.5">
+                    {f.label}
+                    <span className={cn("tabular-nums", pressed ? "text-white/70" : "text-muted/80")}>
+                      {countFor(f.key)}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
-          {reservations.length === 0 ? (
-            <EmptyState
-              icon={CalendarCheck}
-              title="还没有预约记录"
-              description="在市场大厅找到心仪的车辆后，点击「发起预约看车」即可约定校内地标验车。"
-              action={
-                <Link href="/" className={buttonVariants({ variant: "primary" })}>
-                  去市场大厅看看
-                </Link>
-              }
-            />
-          ) : visibleReservations.length === 0 ? (
-            <EmptyState size="compact" title="该状态下暂无预约" description="切换其他筛选条件查看。" />
-          ) : (
-            <ul className="grid gap-4 lg:grid-cols-2">
-              {visibleReservations.map((r) => (
-                <li key={r.id}>
-                  <BuyerReservationCard reservation={r} />
-                </li>
-              ))}
-            </ul>
-          )}
+          <Reveal key={`reservations-${filter}`} active={panelTouched}>
+            {reservations.length === 0 ? (
+              <EmptyState
+                icon={CalendarCheck}
+                title="还没有预约记录"
+                description="在市场大厅找到心仪的车辆后，点击「发起预约看车」即可约定校内地标验车。"
+                action={
+                  <Link href="/" className={buttonVariants({ variant: "primary" })}>
+                    去市场大厅看看
+                  </Link>
+                }
+              />
+            ) : visibleReservations.length === 0 ? (
+              <EmptyState size="compact" title="该状态下暂无预约" description="切换其他筛选条件查看。" />
+            ) : (
+              <ul className="grid gap-4 lg:grid-cols-2">
+                {visibleReservations.map((r) => (
+                  <li key={r.id}>
+                    <BuyerReservationCard reservation={r} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Reveal>
         </section>
       ) : (
         <section
@@ -310,32 +358,34 @@ export function BuyerWorkspaceClient({ workspace }: { workspace: BuyerWorkspaceD
           role="tabpanel"
           aria-labelledby={`${tabsId}-tab-favorites`}
         >
-          {favorites.length === 0 ? (
-            <EmptyState
-              icon={Heart}
-              title="收藏夹还是空的"
-              description="在车辆详情页点击「收藏」，方便之后对比价格与车况。"
-              action={
-                <Link href="/" className={buttonVariants({ variant: "primary" })}>
-                  去市场大厅看看
-                </Link>
-              }
-            />
-          ) : (
-            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {favorites.map((vehicle) => (
-                <li key={vehicle.id} className="flex flex-col gap-2">
-                  <VehicleCard vehicle={vehicle} />
-                  <UnfavoriteButton
-                    vehicleId={vehicle.id}
-                    onRemoved={() =>
-                      setRemovedFavorites((prev) => new Set(prev).add(vehicle.id))
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
+          <Reveal active={panelTouched}>
+            {favorites.length === 0 ? (
+              <EmptyState
+                icon={Heart}
+                title="收藏夹还是空的"
+                description="在车辆详情页点击「收藏」，方便之后对比价格与车况。"
+                action={
+                  <Link href="/" className={buttonVariants({ variant: "primary" })}>
+                    去市场大厅看看
+                  </Link>
+                }
+              />
+            ) : (
+              <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {favorites.map((vehicle) => (
+                  <li key={vehicle.id} className="flex flex-col gap-2">
+                    <VehicleCard vehicle={vehicle} />
+                    <UnfavoriteButton
+                      vehicleId={vehicle.id}
+                      onRemoved={() =>
+                        setRemovedFavorites((prev) => new Set(prev).add(vehicle.id))
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Reveal>
         </section>
       )}
     </div>
@@ -443,12 +493,12 @@ function BuyerReservationCard({ reservation: r }: { reservation: ReservationItem
   }
 
   return (
-    <Card className="h-full overflow-hidden">
+    <Card className="h-full overflow-hidden transition-shadow duration-300 hover:shadow-[0_1px_2px_rgba(1,5,68,0.05),0_20px_44px_-26px_rgba(109,40,217,0.45)]">
       <div className="flex gap-4 p-4">
         <Link
           href={`/vehicles/${r.vehicle.id}`}
           className={cn(
-            "relative aspect-[4/3] w-28 shrink-0 overflow-hidden rounded-lg bg-canvas sm:w-36",
+            "group relative aspect-[4/3] w-28 shrink-0 overflow-hidden rounded-xl bg-canvas sm:w-36",
             focusRingClass,
           )}
         >
@@ -458,7 +508,7 @@ function BuyerReservationCard({ reservation: r }: { reservation: ReservationItem
               alt={`${r.vehicle.brand} ${r.vehicle.model} 封面`}
               loading="lazy"
               decoding="async"
-              className="size-full object-cover"
+              className="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
             />
           ) : (
             <VehiclePhotoPlaceholder className="size-full" />
@@ -473,11 +523,11 @@ function BuyerReservationCard({ reservation: r }: { reservation: ReservationItem
           </div>
           <Link
             href={`/vehicles/${r.vehicle.id}`}
-            className="line-clamp-2 rounded text-sm leading-snug font-semibold text-ink hover:text-brand"
+            className="line-clamp-2 rounded text-sm leading-snug font-semibold text-ink hover:text-iris"
           >
             {r.vehicle.title}
           </Link>
-          <p className="text-lg font-semibold text-ink tabular-nums">
+          <p className="text-lg font-semibold tracking-[-0.02em] text-brand tabular-nums">
             {formatPrice(r.vehicle.askingPrice)}
             {r.agreedPrice !== null ? (
               <span className="ml-2 text-xs font-normal text-muted">
@@ -498,7 +548,7 @@ function BuyerReservationCard({ reservation: r }: { reservation: ReservationItem
         </div>
       </div>
 
-      <div className="space-y-3 border-t border-border px-4 py-3">
+      <div className="space-y-3 border-t border-border/70 bg-canvas/30 px-4 py-3.5">
         <dl className="grid gap-1.5 text-sm sm:grid-cols-2">
           <div className="flex items-center gap-1.5">
             <dt className="flex shrink-0 items-center gap-1 text-muted">
@@ -527,8 +577,8 @@ function BuyerReservationCard({ reservation: r }: { reservation: ReservationItem
 
         {/* Contact privacy: only ACCEPTED + backend-unlocked contact is ever rendered. */}
         {contact ? (
-          <div className="space-y-1.5 rounded-lg border border-accent/20 bg-accent/8 p-3">
-            <p className="flex items-center gap-1 text-xs font-medium text-accent">
+          <div className="space-y-1.5 rounded-xl border border-accent/25 bg-gradient-to-br from-accent/[0.08] to-[#2dd4bf]/[0.05] p-3">
+            <p className="flex items-center gap-1 text-xs font-medium text-accent-strong">
               <UnlockKeyhole aria-hidden="true" className="size-3.5" />
               卖家已接受，联系方式已解锁
             </p>
@@ -552,7 +602,7 @@ function BuyerReservationCard({ reservation: r }: { reservation: ReservationItem
             </dl>
           </div>
         ) : r.status === "PENDING" ? (
-          <p className="flex items-start gap-1.5 rounded-lg border border-warning/25 bg-warning/8 px-3 py-2 text-xs leading-relaxed text-warning">
+          <p className="flex items-start gap-1.5 rounded-xl border border-warning/25 bg-warning/8 px-3 py-2 text-xs leading-relaxed text-warning">
             <CalendarClock aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
             <span>
               等待卖家确认，截止{" "}
@@ -561,8 +611,8 @@ function BuyerReservationCard({ reservation: r }: { reservation: ReservationItem
             </span>
           </p>
         ) : (
-          <p className="flex items-start gap-1.5 rounded-lg border border-dashed border-border bg-canvas px-3 py-2 text-xs leading-relaxed text-muted">
-            <LockKeyhole aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+          <p className="flex items-start gap-1.5 rounded-xl border border-dashed border-iris/20 bg-iris/[0.03] px-3 py-2 text-xs leading-relaxed text-muted">
+            <LockKeyhole aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-iris" />
             {r.status === "COMPLETED"
               ? "交易已完成，联系方式已重新隐藏以保护双方隐私。"
               : "预约已结束，联系方式保持隐藏。"}
@@ -598,13 +648,13 @@ function BuyerReservationCard({ reservation: r }: { reservation: ReservationItem
         ) : null}
 
         {error ? (
-          <p role="alert" className="flex items-start gap-1.5 rounded-lg border border-danger/20 bg-danger/8 px-3 py-2 text-xs text-danger">
+          <p role="alert" className="flex items-start gap-1.5 rounded-xl border border-danger/20 bg-danger/8 px-3 py-2 text-xs text-danger">
             <CircleX aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
             {error}
           </p>
         ) : null}
         {notice ? (
-          <p role="status" className="flex items-center gap-1.5 text-xs text-accent">
+          <p role="status" className="flex items-center gap-1.5 text-xs text-accent-strong">
             <CircleCheck aria-hidden="true" className="size-3.5" />
             {notice}
           </p>

@@ -1,4 +1,5 @@
 import {
+  BadgeCheck,
   BatteryCharging,
   Bike,
   Eye,
@@ -6,9 +7,14 @@ import {
   Heart,
   Images,
   MapPin,
-  ShieldCheck,
+  Minus,
+  ScrollText,
+  TrendingDown,
+  TrendingUp,
+  type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { SpotlightCard } from "@/components/motion/MotionPrimitives";
 import { Badge, focusRingClass, VehicleStatusBadge, type BadgeVariant } from "@/components/ui";
 import {
   BATTERY_TYPE_LABELS,
@@ -48,9 +54,16 @@ export const PRICE_TIER_LABELS: Record<PriceTier, string> = {
 
 const COMPETITIVENESS_VARIANT: Record<PriceCompetitiveness, BadgeVariant> = {
   GREAT_DEAL: "accent",
-  FAIR: "neutral",
+  FAIR: "brand",
   ABOVE_MARKET: "warning",
   INSUFFICIENT: "outline",
+};
+
+const COMPETITIVENESS_ICON: Record<PriceCompetitiveness, LucideIcon | null> = {
+  GREAT_DEAL: TrendingDown,
+  FAIR: Minus,
+  ABOVE_MARKET: TrendingUp,
+  INSUFFICIENT: null,
 };
 
 export function priceCompetitivenessText(
@@ -80,6 +93,7 @@ export function PriceCompetitivenessBadge({
   className?: string;
 }) {
   const diff = priceDiffPercent(askingPrice, reference);
+  const Icon = COMPETITIVENESS_ICON[reference.label];
   return (
     <Badge
       variant={COMPETITIVENESS_VARIANT[reference.label]}
@@ -90,6 +104,7 @@ export function PriceCompetitivenessBadge({
           : `同类参考样本 n=${reference.sampleSize}，不足以给出判断`
       }
     >
+      {Icon ? <Icon aria-hidden="true" /> : null}
       {priceCompetitivenessText(reference.label, diff)}
     </Badge>
   );
@@ -103,7 +118,10 @@ export function VehiclePhotoPlaceholder({ className }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={cn("flex items-center justify-center bg-canvas text-muted/60", className)}
+      className={cn(
+        "flex items-center justify-center bg-[radial-gradient(circle_at_30%_20%,rgba(206,87,193,0.14),transparent_55%),linear-gradient(160deg,#f1effa,#e8e6f5)] text-iris/45",
+        className,
+      )}
     >
       <Bike strokeWidth={1.25} className="size-12" />
     </div>
@@ -118,127 +136,148 @@ export interface VehicleCardProps {
 
 /**
  * Market-hall card: 4:3 cover → title → price row → ≤3 spec chips → pickup &
- * seller meta. The whole card is a single link target for easy tapping.
+ * seller meta. The whole card is a single link target for easy tapping; the
+ * spotlight aura, lift and photo zoom are hover-only enhancements.
  */
 export function VehicleCard({ vehicle, priority = false }: VehicleCardProps) {
   const retention =
     vehicle.originalPrice > 0 ? (vehicle.askingPrice / vehicle.originalPrice) * 100 : null;
+  const sellerInitial = vehicle.sellerName.trim().charAt(0) || "西";
 
   return (
-    <Link
-      href={`/vehicles/${vehicle.id}`}
-      className={cn(
-        "group flex w-full flex-col overflow-hidden rounded-xl border border-border bg-surface text-ink",
-        "shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-brand/30",
-        focusRingClass,
-      )}
-    >
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-canvas">
-        {vehicle.coverImage ? (
-          <img
-            src={vehicle.coverImage}
-            alt={`${vehicle.brand} ${vehicle.model} 实拍封面`}
-            loading={priority ? "eager" : "lazy"}
-            decoding="async"
-            className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-          />
-        ) : (
-          <VehiclePhotoPlaceholder className="size-full" />
+    <SpotlightCard className="flex w-full">
+      <Link
+        href={`/vehicles/${vehicle.id}`}
+        className={cn(
+          "group/card relative flex w-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-surface text-ink",
+          "shadow-[0_1px_2px_rgba(1,5,68,0.04),0_10px_28px_-18px_rgba(1,5,68,0.18)] transition-shadow duration-300 ease-out",
+          "hover:shadow-[0_1px_2px_rgba(1,5,68,0.05),0_26px_48px_-24px_rgba(109,40,217,0.5)]",
+          focusRingClass,
         )}
-        <div className="absolute top-2.5 left-2.5">
-          <VehicleStatusBadge status={vehicle.status} className="bg-surface/95" />
-        </div>
-        {vehicle.imageCount > 1 ? (
-          <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-md bg-ink/70 px-1.5 py-0.5 text-[11px] font-medium text-white tabular-nums">
-            <Images aria-hidden="true" className="size-3" />
-            {vehicle.imageCount} 张
-          </span>
-        ) : null}
-      </div>
-
-      <div className="flex flex-1 flex-col gap-3 px-4 pt-3.5 pb-4">
-        <div className="space-y-1">
-          <h3 className="line-clamp-2 text-sm leading-snug font-semibold text-ink group-hover:text-brand">
-            {vehicle.title}
-          </h3>
-          <p className="text-xs text-muted">
-            {vehicle.brand} {vehicle.model} · 车龄{" "}
-            <span className="tabular-nums">{vehicle.ageMonths}</span> 个月
-          </p>
-        </div>
-
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span className="text-xl font-semibold text-ink tabular-nums">
-              {formatPrice(vehicle.askingPrice)}
-            </span>
-            {vehicle.originalPrice > vehicle.askingPrice ? (
-              <span className="text-xs text-muted line-through tabular-nums">
-                {formatPrice(vehicle.originalPrice)}
-              </span>
-            ) : null}
-            {retention !== null ? (
-              <span className="text-xs text-muted tabular-nums">保值 {retention.toFixed(0)}%</span>
-            ) : null}
+      >
+        <div className="relative aspect-[4/3] w-full overflow-hidden bg-canvas">
+          {vehicle.coverImage ? (
+            <img
+              src={vehicle.coverImage}
+              alt={`${vehicle.brand} ${vehicle.model} 实拍封面`}
+              loading={priority ? "eager" : "lazy"}
+              decoding="async"
+              className="size-full object-cover transition-transform duration-500 ease-out group-hover/card:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover/card:scale-100"
+            />
+          ) : (
+            <VehiclePhotoPlaceholder className="size-full" />
+          )}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#010544]/45 via-transparent to-[#010544]/15 opacity-80 transition-opacity duration-300 group-hover/card:opacity-100"
+          />
+          <div className="absolute top-3 left-3">
+            <VehicleStatusBadge
+              status={vehicle.status}
+              className="border-white/70 bg-white/90 shadow-[0_2px_8px_rgba(1,5,68,0.18)] backdrop-blur-md"
+            />
           </div>
-          <PriceCompetitivenessBadge askingPrice={vehicle.askingPrice} reference={vehicle.priceReference} />
+          {vehicle.imageCount > 1 ? (
+            <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full border border-white/20 bg-[#010544]/55 px-2 py-0.5 text-[11px] font-medium text-white tabular-nums shadow-[0_2px_8px_rgba(1,5,68,0.25)] backdrop-blur-md">
+              <Images aria-hidden="true" className="size-3" />
+              {vehicle.imageCount} 张
+            </span>
+          ) : null}
         </div>
 
-        <ul aria-label="关键参数" className="flex flex-wrap gap-1.5">
-          <li>
-            <Badge variant="neutral" className="tabular-nums">
-              <BatteryCharging aria-hidden="true" />
-              {BATTERY_TYPE_LABELS[vehicle.batteryType]} · {vehicle.batteryHealth}%
-            </Badge>
-          </li>
-          <li>
-            <Badge variant="neutral" className="tabular-nums">
-              <Gauge aria-hidden="true" />
-              续航 {vehicle.rangeKm} km
-            </Badge>
-          </li>
-          <li>
-            <Badge variant={vehicle.licenseType === "GREEN_PLATE" ? "accent" : "neutral"}>
-              {LICENSE_TYPE_LABELS[vehicle.licenseType]}
-            </Badge>
-          </li>
-        </ul>
+        <div className="flex flex-1 flex-col gap-3.5 px-4 pt-4 pb-4">
+          <div className="space-y-1">
+            <h3 className="line-clamp-2 text-[15px] leading-snug font-semibold tracking-[-0.01em] text-ink transition-colors duration-200 group-hover/card:text-brand">
+              {vehicle.title}
+            </h3>
+            <p className="text-xs text-muted">
+              {vehicle.brand} {vehicle.model} · 车龄{" "}
+              <span className="tabular-nums">{vehicle.ageMonths}</span> 个月
+            </p>
+          </div>
 
-        <div className="mt-auto space-y-1.5 border-t border-border pt-3 text-xs text-muted">
-          <p className="flex items-start gap-1.5">
-            <MapPin aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-            <span className="line-clamp-1">
-              {CAMPUS_ZONE_LABELS[vehicle.campusZone]} · {vehicle.pickupLandmark}
-            </span>
-          </p>
-          <div className="flex items-center justify-between gap-2">
-            <span className="flex min-w-0 items-center gap-1">
-              <span className="truncate text-ink">{vehicle.sellerName}</span>
-              {vehicle.sellerVerified ? (
-                <ShieldCheck
-                  aria-label="西浦邮箱认证"
-                  className="size-3.5 shrink-0 text-accent"
-                />
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <span className="text-[22px] leading-none font-semibold tracking-[-0.02em] text-brand tabular-nums">
+                {formatPrice(vehicle.askingPrice)}
+              </span>
+              {vehicle.originalPrice > vehicle.askingPrice ? (
+                <span className="text-xs text-muted line-through tabular-nums">
+                  {formatPrice(vehicle.originalPrice)}
+                </span>
               ) : null}
-            </span>
-            <span className="flex shrink-0 items-center gap-2.5 tabular-nums">
-              <span className="inline-flex items-center gap-1" title="浏览">
-                <Eye aria-hidden="true" className="size-3.5" />
-                <span className="sr-only">浏览</span>
-                {vehicle.viewCount}
+              {retention !== null ? (
+                <span className="ml-auto text-[11px] font-medium text-muted tabular-nums">
+                  保值 {retention.toFixed(0)}%
+                </span>
+              ) : null}
+            </div>
+            <PriceCompetitivenessBadge askingPrice={vehicle.askingPrice} reference={vehicle.priceReference} />
+          </div>
+
+          <ul aria-label="关键参数" className="flex flex-wrap gap-1.5">
+            <li>
+              <Badge variant="neutral" className="tabular-nums">
+                <BatteryCharging aria-hidden="true" />
+                {BATTERY_TYPE_LABELS[vehicle.batteryType]} · {vehicle.batteryHealth}%
+              </Badge>
+            </li>
+            <li>
+              <Badge variant="neutral" className="tabular-nums">
+                <Gauge aria-hidden="true" />
+                续航 {vehicle.rangeKm} km
+              </Badge>
+            </li>
+            <li>
+              <Badge variant={vehicle.licenseType === "GREEN_PLATE" ? "accent" : "neutral"}>
+                <ScrollText aria-hidden="true" />
+                {LICENSE_TYPE_LABELS[vehicle.licenseType]}
+              </Badge>
+            </li>
+          </ul>
+
+          <div className="mt-auto space-y-2 border-t border-dashed border-border pt-3 text-xs text-muted">
+            <p className="flex items-start gap-1.5">
+              <MapPin aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-iris/70" />
+              <span className="line-clamp-1">
+                {CAMPUS_ZONE_LABELS[vehicle.campusZone]} · {vehicle.pickupLandmark}
               </span>
-              <span className="inline-flex items-center gap-1" title="收藏">
-                <Heart
+            </p>
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex min-w-0 items-center gap-1.5">
+                <span
                   aria-hidden="true"
-                  className={cn("size-3.5", vehicle.isFavorited && "fill-accent text-accent")}
-                />
-                <span className="sr-only">{vehicle.isFavorited ? "已收藏，收藏数" : "收藏"}</span>
-                {vehicle.favoriteCount}
+                  className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand to-iris text-[10px] font-semibold text-white"
+                >
+                  {sellerInitial}
+                </span>
+                <span className="truncate text-ink">{vehicle.sellerName}</span>
+                {vehicle.sellerVerified ? (
+                  <BadgeCheck
+                    aria-label="西浦邮箱认证"
+                    className="size-3.5 shrink-0 text-accent"
+                  />
+                ) : null}
               </span>
-            </span>
+              <span className="flex shrink-0 items-center gap-2.5 tabular-nums">
+                <span className="inline-flex items-center gap-1" title="浏览">
+                  <Eye aria-hidden="true" className="size-3.5" />
+                  <span className="sr-only">浏览</span>
+                  {vehicle.viewCount}
+                </span>
+                <span className="inline-flex items-center gap-1" title="收藏">
+                  <Heart
+                    aria-hidden="true"
+                    className={cn("size-3.5", vehicle.isFavorited && "fill-orchid text-orchid")}
+                  />
+                  <span className="sr-only">{vehicle.isFavorited ? "已收藏，收藏数" : "收藏"}</span>
+                  {vehicle.favoriteCount}
+                </span>
+              </span>
+            </div>
           </div>
         </div>
-      </div>
-    </Link>
+      </Link>
+    </SpotlightCard>
   );
 }
