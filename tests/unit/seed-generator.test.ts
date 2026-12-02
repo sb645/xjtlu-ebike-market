@@ -73,12 +73,13 @@ describe("seed catalog", () => {
     }
   });
 
-  it("defines 14 accounts: 1 admin, 5 buyer+sellers, 8 buyers", () => {
-    expect(SEED_ACCOUNTS).toHaveLength(14);
+  it("defines 60 accounts: 1 admin, 20 buyer+sellers, 39 buyers (with 2 banned)", () => {
+    expect(SEED_ACCOUNTS).toHaveLength(60);
     expect(SEED_ACCOUNTS.filter((a) => a.isAdmin && !a.canBuy && !a.isSeller)).toHaveLength(1);
-    expect(SEED_ACCOUNTS.filter((a) => a.canBuy && a.isSeller && !a.isAdmin)).toHaveLength(5);
-    expect(SEED_ACCOUNTS.filter((a) => a.canBuy && !a.isSeller && !a.isAdmin)).toHaveLength(8);
-    expect(new Set(SEED_ACCOUNTS.map((a) => a.email)).size).toBe(14);
+    expect(SEED_ACCOUNTS.filter((a) => a.canBuy && a.isSeller && !a.isAdmin)).toHaveLength(20);
+    expect(SEED_ACCOUNTS.filter((a) => a.canBuy && !a.isSeller && !a.isAdmin)).toHaveLength(39);
+    expect(SEED_ACCOUNTS.filter((a) => a.banned)).toHaveLength(2);
+    expect(new Set(SEED_ACCOUNTS.map((a) => a.email)).size).toBe(60);
     expect(new Set(SEED_ACCOUNTS.map((a) => a.campusZone)).size).toBe(6);
   });
 });
@@ -117,19 +118,20 @@ describe("generateSeedDataset — determinism", () => {
 
 describe("generateSeedDataset — volume", () => {
   it("hits the target magnitudes", () => {
-    expect(dataset.users).toHaveLength(14);
-    expect(dataset.vehicles.length).toBeGreaterThanOrEqual(85);
-    expect(dataset.vehicles.length).toBeLessThanOrEqual(95);
+    expect(dataset.users).toHaveLength(60);
+    expect(dataset.users.filter((u) => u.status === "BANNED")).toHaveLength(2);
+    expect(dataset.vehicles.length).toBeGreaterThanOrEqual(350);
+    expect(dataset.vehicles.length).toBeLessThanOrEqual(370);
     const completed = dataset.reservations.filter((r) => r.status === "COMPLETED");
-    expect(completed.length).toBeGreaterThanOrEqual(42);
-    expect(completed.length).toBeLessThanOrEqual(48);
+    expect(completed.length).toBeGreaterThanOrEqual(175);
+    expect(completed.length).toBeLessThanOrEqual(195);
     const others = dataset.reservations.filter((r) => r.status !== "COMPLETED");
-    expect(others.length).toBeGreaterThanOrEqual(15);
-    expect(others.length).toBeLessThanOrEqual(22);
+    expect(others.length).toBeGreaterThanOrEqual(60);
+    expect(others.length).toBeLessThanOrEqual(90);
     for (const status of ["PENDING", "ACCEPTED", "REJECTED", "CANCELLED", "EXPIRED"] as const) {
       expect(others.some((r) => r.status === status)).toBe(true);
     }
-    expect(dataset.analyticsEvents.length).toBeGreaterThanOrEqual(1200);
+    expect(dataset.analyticsEvents.length).toBeGreaterThanOrEqual(5000);
     expect(dataset.auditLogs.length).toBeGreaterThan(0);
   });
 
@@ -276,10 +278,10 @@ describe("generateSeedDataset — business invariants", () => {
     }
   });
 
-  it("flags at least 4 anomalous prices as PENDING_REVIEW with a Chinese reason", () => {
+  it("flags at least 12 anomalous prices as PENDING_REVIEW with a Chinese reason", () => {
     const { factById } = indexes(dataset);
     const pending = dataset.vehicles.filter((v) => v.moderationStatus === "PENDING_REVIEW");
-    expect(pending.length).toBeGreaterThanOrEqual(4);
+    expect(pending.length).toBeGreaterThanOrEqual(12);
     for (const v of pending) {
       const ratio = factById.get(v.id)?.priceRatio ?? 1;
       expect(ratio < 0.45 || ratio > 1.8).toBe(true);

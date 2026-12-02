@@ -49,9 +49,16 @@ export const DEFAULT_SEED_ANCHOR = new Date("2026-12-01T04:00:00.000Z");
 export const SEED_WINDOW_DAYS = 180;
 
 export const SEED_TARGETS = {
-  vehicles: 90,
-  completedDeals: 45,
-  anomalies: 4,
+  vehicles: 360,
+  completedDeals: 185,
+  anomalies: 12,
+  rejectedListings: 6,
+  acceptedReservations: 14,
+  pendingReservations: 18,
+  rejectedReservations: 15,
+  cancelledReservations: 14,
+  expiredReservations: 14,
+  withdrawnListings: 7,
 } as const;
 
 /** Multiplicative used-price premiums applied on top of age depreciation. */
@@ -315,6 +322,7 @@ interface VehicleDraft {
   isHero: boolean;
   isAnomaly: boolean;
   isRejected: boolean;
+  rejectionIndex: number | null;
   /** Days the simulation needs to sell this vehicle (lognormal around price-driven median). */
   daysToSellCandidate: number;
   soldAt: Date | null;
@@ -365,14 +373,14 @@ export function generateSeedDataset(options: GenerateSeedOptions = {}): SeedData
       contactWechat: profile.contactWechat,
       contactPhone: profile.contactPhone,
       campusZone: profile.campusZone,
-      status: "ACTIVE",
+      status: profile.banned ? "BANNED" : "ACTIVE",
       createdAt,
       updatedAt: createdAt,
     };
   });
   const profileById = new Map<string, SeedAccountProfile>(SEED_ACCOUNTS.map((p) => [p.id, p]));
-  const sellers = SEED_ACCOUNTS.filter((p) => p.isSeller);
-  const buyerCandidates = SEED_ACCOUNTS.filter((p) => p.canBuy && !p.isAdmin);
+  const sellers = SEED_ACCOUNTS.filter((p) => p.isSeller && !p.banned);
+  const buyerCandidates = SEED_ACCOUNTS.filter((p) => p.canBuy && !p.isAdmin && !p.banned);
   const admin = SEED_ACCOUNTS.find((p) => p.isAdmin);
   const demoBuyer = SEED_ACCOUNTS.find((p) => p.demo === "buyer");
   const demoSeller = SEED_ACCOUNTS.find((p) => p.demo === "seller");
@@ -484,31 +492,36 @@ export function generateSeedDataset(options: GenerateSeedOptions = {}): SeedData
       isHero: true,
       isAnomaly: false,
       isRejected: false,
+      rejectionIndex: null,
       daysToSellCandidate: Number.POSITIVE_INFINITY,
       soldAt: null,
       daysToSell: null,
     });
   }
 
-  // 2) Regular + anomaly + one historically rejected listing.
-  const anomalyRatios = [0.36, 0.41, 1.95, 2.2];
+  // 2) Regular + anomaly + historically rejected listings.
+  const anomalyRatios = [0.32, 0.36, 0.39, 0.41, 0.42, 0.43, 1.88, 1.95, 2.02, 2.12, 2.2, 2.34];
+  const rejectedRatios = [0.28, 0.31, 0.34, 2.05, 2.18, 0.36];
   const regularCount =
-    SEED_TARGETS.vehicles - HERO_LISTINGS.length - anomalyRatios.length - 1; // 1 = rejected
-  type Kind = { type: "regular" } | { type: "anomaly"; ratio: number } | { type: "rejected" };
+    SEED_TARGETS.vehicles - HERO_LISTINGS.length - anomalyRatios.length - rejectedRatios.length;
+  type Kind =
+    | { type: "regular" }
+    | { type: "anomaly"; ratio: number }
+    | { type: "rejected"; ratio: number; rejectionIndex: number };
   const kinds: Kind[] = [
     ...Array.from({ length: regularCount }, (): Kind => ({ type: "regular" })),
     ...anomalyRatios.map((ratio): Kind => ({ type: "anomaly", ratio })),
-    { type: "rejected" },
+    ...rejectedRatios.map((ratio, rejectionIndex): Kind => ({ type: "rejected", ratio, rejectionIndex })),
   ];
 
   for (const kind of kinds) {
-    const sellerProfile = rng.weightedPick(sellers, (s) => (s.demo === "seller" ? 1.4 : 1));
+    const sellerProfile = rng.weightedPick(sellers, (s) => (s.demo === "seller" ? 2.4 : 1));
     const spec = rng.weightedPick(MODEL_SPECS, (s) => BRAND_POPULARITY[s.brand] ?? 1);
     const daysAgo =
       kind.type === "anomaly"
-        ? rng.nextInt(1, 12)
+        ? rng.nextInt(1, 18)
         : kind.type === "rejected"
-          ? rng.nextInt(35, 60)
+          ? rng.nextInt(30, 120)
           : sampleListingDaysAgo(0, SEED_WINDOW_DAYS - 1);
     const createdAtMs = nowMs - daysAgo * DAY_MS - rng.nextInt(1, 20) * HOUR_MS - rng.nextInt(0, 59) * MINUTE_MS;
     const ageMonths = Math.round(clamp(rng.normalish(15, 9), 2, 42));
@@ -541,11 +554,9 @@ export function generateSeedDataset(options: GenerateSeedOptions = {}): SeedData
       batteryHealth,
     });
     const priceRatioTarget =
-      kind.type === "anomaly"
+      kind.type === "anomaly" || kind.type === "rejected"
         ? kind.ratio
-        : kind.type === "rejected"
-          ? 0.3
-          : clamp(rng.normalish(1.0, 0.1), 0.78, 1.32);
+        : clamp(rng.normalish(1.0, 0.1), 0.78, 1.32);
     const askingPrice = Math.max(100, round10(referencePrice * priceRatioTarget));
     const priceRatio = askingPrice / referencePrice;
     const sellerCampus = CAMPUS_OF_ZONE[sellerProfile.campusZone];
@@ -586,7 +597,7 @@ export function generateSeedDataset(options: GenerateSeedOptions = {}): SeedData
         campusZone,
         pickupLandmark,
         description: buildDescription(campusZone, pickupLandmark),
-        images: pickImages(spec, rng.chance(0.3) ? 2 : 1),
+        images: pickImages(spec, rng.chance(0.25) ? 3 : rng.chance(0.45) ? 2 : 1),
         status: kind.type === "rejected" ? "OFF_SHELF" : "AVAILABLE",
         moderationStatus:
           kind.type === "anomaly" ? "PENDING_REVIEW" : kind.type === "rejected" ? "REJECTED" : "APPROVED",
@@ -600,6 +611,7 @@ export function generateSeedDataset(options: GenerateSeedOptions = {}): SeedData
       isHero: false,
       isAnomaly: kind.type === "anomaly",
       isRejected: kind.type === "rejected",
+      rejectionIndex: kind.type === "rejected" ? kind.rejectionIndex : null,
       daysToSellCandidate: kind.type === "regular" ? daysToSellFor(priceRatio, createdAtMs) : Number.POSITIVE_INFINITY,
       soldAt: null,
       daysToSell: null,
@@ -635,7 +647,7 @@ export function generateSeedDataset(options: GenerateSeedOptions = {}): SeedData
   const eligibleBuyersFor = (sellerId: string, exclude: readonly string[] = []): SeedAccountProfile[] =>
     buyerCandidates.filter((b) => b.id !== sellerId && !exclude.includes(b.id));
   const buyerWeight = (b: SeedAccountProfile): number =>
-    b.demo === "buyer" ? 1.4 : b.isSeller ? 0.45 : 1;
+    b.demo === "buyer" ? 2.2 : b.isSeller ? 0.45 : 1;
 
   const agreedPriceFor = (askingPrice: number): number => {
     const discount = rng.nextRange(0.03, 0.09);
@@ -674,7 +686,7 @@ export function generateSeedDataset(options: GenerateSeedOptions = {}): SeedData
   const completedSpecs = [...reservationSpecs];
   const rejectedHosts = rng
     .shuffle(completedSpecs.filter((s) => (s.acceptedAt as Date).getTime() - s.draft.vehicle.createdAt.getTime() > 12 * HOUR_MS))
-    .slice(0, 3);
+    .slice(0, SEED_TARGETS.rejectedReservations);
   for (const host of rejectedHosts) {
     const acceptedAtMs = (host.acceptedAt as Date).getTime();
     const startMs = host.draft.vehicle.createdAt.getTime() + HOUR_MS;
@@ -710,7 +722,7 @@ export function generateSeedDataset(options: GenerateSeedOptions = {}): SeedData
   const extraAccepted = unsoldPool()
     .filter((d) => listedDays(d) <= 60)
     .sort((a, b) => a.priceRatio - b.priceRatio)
-    .slice(0, 4 - acceptedDrafts.length);
+    .slice(0, SEED_TARGETS.acceptedReservations - acceptedDrafts.length);
   for (const d of extraAccepted) {
     usedForReservations.add(d);
     acceptedDrafts.push({
@@ -740,7 +752,7 @@ export function generateSeedDataset(options: GenerateSeedOptions = {}): SeedData
     draft.vehicle.updatedAt = at(acceptedAtMs);
   }
 
-  // PENDING: on hero listings so the demo script can accept / auto-reject live.
+  // PENDING: hero showcase requests + organic pending requests on available regular listings.
   const heroDraft = (key: string): VehicleDraft => {
     const index = HERO_LISTINGS.findIndex((h) => h.key === key);
     const draft = drafts[index];
@@ -754,10 +766,21 @@ export function generateSeedDataset(options: GenerateSeedOptions = {}): SeedData
     { draft: heroDraft("hero-niu-mqi2"), buyerId: "seed_user_buyer_04" },
     { draft: heroDraft("hero-luyuan-inno5"), buyerId: "seed_user_seller_03" },
   ];
+  const extraPendingPool = unsoldPool()
+    .filter((d) => listedDays(d) <= 45)
+    .sort((a, b) => a.priceRatio - b.priceRatio)
+    .slice(0, SEED_TARGETS.pendingReservations - pendingPlan.length);
+  for (const d of extraPendingPool) {
+    usedForReservations.add(d);
+    pendingPlan.push({
+      draft: d,
+      buyerId: rng.weightedPick(eligibleBuyersFor(d.vehicle.sellerId, [demoBuyer.id]), buyerWeight).id,
+    });
+  }
   for (const { draft, buyerId } of pendingPlan) {
     const createdAtMs = Math.max(
       draft.vehicle.createdAt.getTime() + HOUR_MS,
-      nowMs - rng.nextInt(2, 40) * HOUR_MS,
+      nowMs - rng.nextInt(1, 40) * HOUR_MS,
     );
     reservationSpecs.push({
       draft,
@@ -774,9 +797,11 @@ export function generateSeedDataset(options: GenerateSeedOptions = {}): SeedData
   }
 
   // CANCELLED and EXPIRED: historical requests on listings that are still AVAILABLE.
-  const historicalPool = rng.shuffle(unsoldPool().filter((d) => listedDays(d) >= 10)).slice(0, 6);
+  const historicalPool = rng
+    .shuffle(unsoldPool().filter((d) => listedDays(d) >= 10))
+    .slice(0, SEED_TARGETS.cancelledReservations + SEED_TARGETS.expiredReservations);
   historicalPool.forEach((draft, i) => {
-    const status: ReservationStatus = i < 3 ? "CANCELLED" : "EXPIRED";
+    const status: ReservationStatus = i < SEED_TARGETS.cancelledReservations ? "CANCELLED" : "EXPIRED";
     const startMs = draft.vehicle.createdAt.getTime() + 6 * HOUR_MS;
     const latestMs = nowMs - 5 * DAY_MS;
     const createdAtMs = rng.nextRange(startMs, Math.max(startMs + HOUR_MS, latestMs));
@@ -801,16 +826,16 @@ export function generateSeedDataset(options: GenerateSeedOptions = {}): SeedData
     });
   });
 
-  // A couple of stale, overpriced listings the sellers withdrew themselves.
+  // A few stale, overpriced listings the sellers withdrew themselves (last 2 soft-deleted).
   const withdrawn = unsoldPool()
-    .filter((d) => listedDays(d) >= 45)
+    .filter((d) => listedDays(d) >= 35)
     .sort((a, b) => b.priceRatio - a.priceRatio)
-    .slice(0, 2);
+    .slice(0, SEED_TARGETS.withdrawnListings);
   withdrawn.forEach((d, i) => {
-    const offMs = d.vehicle.createdAt.getTime() + rng.nextInt(30, 40) * DAY_MS;
+    const offMs = d.vehicle.createdAt.getTime() + rng.nextInt(20, 34) * DAY_MS;
     d.vehicle.status = "OFF_SHELF";
     d.vehicle.updatedAt = at(Math.min(offMs, nowMs - DAY_MS));
-    if (i === 1) d.vehicle.deletedAt = d.vehicle.updatedAt;
+    if (i >= withdrawn.length - 2) d.vehicle.deletedAt = d.vehicle.updatedAt;
   });
 
   /* ---------------------------- Reservations --------------------------- */
@@ -910,14 +935,14 @@ export function generateSeedDataset(options: GenerateSeedOptions = {}): SeedData
   }
 
   // 5b) Organic, price-driven exposure (anomaly & rejected listings were hidden from the hall).
-  const anonymousPoolSize = 720;
+  const anonymousPoolSize = 2400;
   for (const d of drafts) {
     if (d.isAnomaly || d.isRejected) continue;
     const startMs = d.vehicle.createdAt.getTime() + 5 * MINUTE_MS;
     const endMs = Math.max(startMs + 30 * MINUTE_MS, activeEndMs(d));
     const activeDays = (endMs - startMs) / DAY_MS;
     const exposure = 0.4 + 0.6 * Math.min(1, activeDays / 21);
-    const expected = 15 * attractiveness(d) * exposure;
+    const expected = 18 * attractiveness(d) * exposure;
     const target = Math.max(2, Math.round(expected * Math.exp(rng.normalish(0, 0.2))));
     const favoriteProbability = clamp(0.16 * attractiveness(d), 0.03, 0.6);
     const loggedPool = eligibleBuyersFor(d.vehicle.sellerId);
@@ -993,6 +1018,15 @@ export function generateSeedDataset(options: GenerateSeedOptions = {}): SeedData
   type RawAudit = Omit<SeedAuditLog, "id">;
   const rawAudits: RawAudit[] = [];
 
+  const rejectionReasons = [
+    "挂牌价远低于同类参考价且无法提供购车凭证，判定为疑似来源不明车辆，已驳回下架。",
+    "电池实拍与车架号不一致且售价严重低于市场价，存在拼装翻新风险，审核驳回。",
+    "非本校师生本人车辆代卖且价格异常偏低，不符合校内实名交易规则，已驳回。",
+    "标价大幅偏离同类成交参考区间且详情含站外诱导信息，已驳回处理。",
+    "报价明显高于新车官网零售价且未补充合理配置说明，退回修改并下架。",
+    "实拍图与车型信息不符且标价过低疑似引流钓鱼帖，审核未通过。",
+  ];
+
   for (const d of drafts.filter((x) => x.isAnomaly || x.isRejected)) {
     rawAudits.push({
       actorId: null,
@@ -1018,7 +1052,7 @@ export function generateSeedDataset(options: GenerateSeedOptions = {}): SeedData
         targetType: "Vehicle",
         targetId: d.vehicle.id,
         metadata: {
-          reason: "挂牌价远低于同类参考价且无法提供购车凭证，判定为疑似来源不明车辆，已驳回下架。",
+          reason: rejectionReasons[(d.rejectionIndex ?? 0) % rejectionReasons.length] as string,
           sellerId: d.vehicle.sellerId,
         },
         createdAt: rejectedAt,
@@ -1080,7 +1114,31 @@ export function generateSeedDataset(options: GenerateSeedOptions = {}): SeedData
     bannedUser.updatedAt = at(unbannedAtMs);
   }
 
+  const banReasons: Record<string, string> = {
+    seed_user_buyer_38: "高频发送虚假砍价与站外微信引流链接，经核实予以封禁。",
+    seed_user_buyer_39: "多次爽约校内看车并恶意举报他人正常在售车辆。",
+  };
+  for (const account of users.filter((u) => u.status === "BANNED")) {
+    const bannedAtMs = nowMs - rng.nextInt(12, 35) * DAY_MS;
+    rawAudits.push({
+      actorId: admin.id,
+      actorRole: "ADMIN",
+      action: SEED_AUDIT_ACTIONS.adminUserBanned,
+      targetType: "User",
+      targetId: account.id,
+      metadata: {
+        reason: banReasons[account.id] ?? "违反校内二手交易行为规范，账号已封禁。",
+      },
+      createdAt: at(bannedAtMs),
+    });
+    account.updatedAt = at(bannedAtMs);
+  }
+
   for (const [dataset, daysAgo] of [
+    ["orders", 78],
+    ["vehicles", 54],
+    ["orders", 31],
+    ["vehicles", 19],
     ["reservations", 9],
     ["vehicles", 2],
   ] as const) {

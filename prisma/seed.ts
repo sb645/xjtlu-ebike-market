@@ -12,6 +12,14 @@ import { hashPassword } from "../src/lib/auth/password";
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "../src/lib/seed/catalog";
 import { DEFAULT_SEED, generateSeedDataset } from "../src/lib/seed/generator";
 
+function chunk<T>(items: readonly T[], size: number): T[][] {
+  const chunks: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    chunks.push(items.slice(i, i + size));
+  }
+  return chunks;
+}
+
 function resolveSeed(): number {
   const raw = process.env.SEED_VALUE;
   if (!raw) return DEFAULT_SEED;
@@ -46,32 +54,48 @@ async function main(): Promise<void> {
   const prisma = new PrismaClient();
   try {
     await prisma.$transaction(
-      [
+      async (tx) => {
         // Children first, parents last (FK-safe; independent of cascade rules).
-        prisma.analyticsEvent.deleteMany(),
-        prisma.favorite.deleteMany(),
-        prisma.auditLog.deleteMany(),
-        prisma.reservation.deleteMany(),
-        prisma.session.deleteMany(),
-        prisma.uploadedImage.deleteMany(),
-        prisma.vehicle.deleteMany(),
-        prisma.user.deleteMany(),
+        await tx.analyticsEvent.deleteMany();
+        await tx.favorite.deleteMany();
+        await tx.auditLog.deleteMany();
+        await tx.reservation.deleteMany();
+        await tx.session.deleteMany();
+        await tx.uploadedImage.deleteMany();
+        await tx.vehicle.deleteMany();
+        await tx.user.deleteMany();
 
-        prisma.user.createMany({
-          data: dataset.users.map((user) => ({ ...user, passwordHash })),
-        }),
-        prisma.vehicle.createMany({ data: dataset.vehicles }),
-        prisma.reservation.createMany({ data: dataset.reservations }),
-        prisma.favorite.createMany({ data: dataset.favorites }),
-        prisma.analyticsEvent.createMany({ data: dataset.analyticsEvents }),
-        prisma.auditLog.createMany({
-          data: dataset.auditLogs.map((log) => ({
-            ...log,
-            metadata: log.metadata ?? Prisma.DbNull,
-          })),
-        }),
-      ],
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        for (const batch of chunk(dataset.users, 200)) {
+          await tx.user.createMany({
+            data: batch.map((user) => ({ ...user, passwordHash })),
+          });
+        }
+        for (const batch of chunk(dataset.vehicles, 200)) {
+          await tx.vehicle.createMany({ data: batch });
+        }
+        for (const batch of chunk(dataset.reservations, 500)) {
+          await tx.reservation.createMany({ data: batch });
+        }
+        for (const batch of chunk(dataset.favorites, 1000)) {
+          await tx.favorite.createMany({ data: batch });
+        }
+        for (const batch of chunk(dataset.analyticsEvents, 1500)) {
+          await tx.analyticsEvent.createMany({ data: batch });
+        }
+        for (const batch of chunk(dataset.auditLogs, 1000)) {
+          await tx.auditLog.createMany({
+            data: batch.map((log) => ({
+              ...log,
+              metadata: log.metadata ?? Prisma.DbNull,
+            })),
+          });
+        }
+      },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+        maxWait: 15_000,
+        timeout: 60_000,
+      },
     );
 
     const [users, vehicles, reservations, completed, favorites, events, audits, pendingReview] =
