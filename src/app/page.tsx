@@ -1,145 +1,181 @@
-import type { EChartsCoreOption } from "echarts/core";
-import { ShieldCheck, BarChart3, LockKeyhole, MapPin } from "lucide-react";
-import { EChartBox } from "@/components/charts/EChartBox";
-import { CAMPUS_ZONE_LABELS } from "@/lib/constants/xjtlu";
+import type { ActiveRole } from "@prisma/client";
+import {
+  ArrowRight,
+  ChartLine,
+  LayoutDashboard,
+  LockKeyhole,
+  MapPinned,
+  SearchX,
+  ShieldCheck,
+  Store,
+  type LucideIcon,
+} from "lucide-react";
+import Link from "next/link";
+import { MarketFilterBar, MarketPagination } from "@/components/market/MarketFilterBar";
+import { VehicleCard } from "@/components/market/VehicleCard";
+import { buttonVariants, EmptyState } from "@/components/ui";
+import { getSessionContext } from "@/lib/auth/session";
+import { listMarketVehicles, parseMarketSearchParams } from "@/server/services/market.service";
 
-const SPIKE_CHART_OPTION: EChartsCoreOption = {
-  tooltip: {
-    trigger: "axis",
-  },
-  legend: {
-    bottom: 0,
-    textStyle: { color: "#475569", fontSize: 12 },
-  },
-  grid: {
-    top: 24,
-    right: 20,
-    bottom: 44,
-    left: 44,
-  },
-  xAxis: {
-    type: "category",
-    data: [
-      CAMPUS_ZONE_LABELS.SIP_NORTH,
-      CAMPUS_ZONE_LABELS.SIP_SOUTH,
-      CAMPUS_ZONE_LABELS.WENXING_WENCUI,
-      CAMPUS_ZONE_LABELS.HANLIN_DUSHU,
-      CAMPUS_ZONE_LABELS.TAICANG,
-    ],
-    axisLine: { lineStyle: { color: "#e2e8f0" } },
-    axisLabel: { color: "#475569", fontSize: 11 },
-  },
-  yAxis: {
-    type: "value",
-    splitLine: { lineStyle: { color: "#e2e8f0", type: "dashed" } },
-    axisLabel: { color: "#475569", fontSize: 11 },
-  },
-  series: [
-    {
-      name: "在售供给（示例）",
-      type: "bar",
-      barMaxWidth: 24,
-      data: [18, 26, 22, 14, 10],
-      itemStyle: { borderRadius: [4, 4, 0, 0] },
-    },
-    {
-      name: "预约意向（示例）",
-      type: "line",
-      smooth: true,
-      data: [24, 39, 31, 19, 12],
-    },
-  ],
-};
+export const dynamic = "force-dynamic";
 
-const PHASE_FEATURES = [
-  {
-    icon: LockKeyhole,
-    title: "显式身份区分与硬权限约束",
-    detail:
-      "支持买家 / 卖家显式登录切换与独立管理员入口，基于 DB Session + activeRole 策略矩阵隔离操作边界。",
-  },
-  {
-    icon: ShieldCheck,
-    title: "并发安全锁车与去 EXIF 上传",
-    detail:
-      "事务写优先 + 部分唯一索引保障零重订；纯 JS 解析器剥离 JPEG GPS/EXIF 元数据后入库。",
-  },
-  {
-    icon: BarChart3,
-    title: "三层实时数据与业务洞察",
-    detail:
-      "内置公开校园行情、卖家经营看板与管理员分析大盘（保值散点、品牌箱线图、去重漏斗与安全导出）。",
-  },
-  {
-    icon: MapPin,
-    title: "西浦五区地标与线下验车清单",
-    detail:
-      "覆盖园区南北校、文星文萃、翰林独墅湖与太仓校区，提供车架号/绿牌过户与智能解绑清单。",
-  },
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+const ASSURANCES: ReadonlyArray<{ icon: LucideIcon; label: string; detail: string }> = [
+  { icon: ShieldCheck, label: "西浦邮箱实名", detail: "仅限 @xjtlu.edu.cn 师生注册" },
+  { icon: LockKeyhole, label: "预约后解锁联系方式", detail: "卖家确认前不公开微信 / 手机" },
+  { icon: MapPinned, label: "五区地标线下验车", detail: "5 项交割清单逐项核对" },
 ];
 
-export default function HomePage() {
+interface HeroCta {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+}
+
+function heroCtas(role: ActiveRole | null): { primary: HeroCta; secondary?: HeroCta } {
+  switch (role) {
+    case "SELLER":
+      return {
+        primary: { href: "/seller", label: "进入卖家工作台", icon: Store },
+        secondary: { href: "/market/insights", label: "查看校园行情", icon: ChartLine },
+      };
+    case "BUYER":
+      return {
+        primary: { href: "/market/insights", label: "查看校园行情", icon: ChartLine },
+      };
+    case "ADMIN":
+      return {
+        primary: { href: "/admin/dashboard", label: "进入数据大盘", icon: LayoutDashboard },
+        secondary: { href: "/market/insights", label: "查看校园行情", icon: ChartLine },
+      };
+    default:
+      return {
+        primary: { href: "/login", label: "登录预约看车", icon: ArrowRight },
+        secondary: { href: "/login?next=%2Fseller", label: "我要发布车辆", icon: Store },
+      };
+  }
+}
+
+export default async function MarketHallPage({ searchParams }: { searchParams: SearchParams }) {
+  const [raw, session] = await Promise.all([searchParams, getSessionContext()]);
+  const filters = parseMarketSearchParams(raw);
+  const result = await listMarketVehicles(filters, session);
+  const applied = result.appliedFilters;
+  const cta = heroCtas(session?.activeRole ?? null);
+
+  const hasActiveFilters = Boolean(
+    applied.q ||
+      applied.brand ||
+      applied.campusZone ||
+      applied.licenseType ||
+      applied.batteryType ||
+      applied.minPrice !== undefined ||
+      applied.maxPrice !== undefined ||
+      applied.includeReserved,
+  );
+  const PrimaryIcon = cta.primary.icon;
+
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <section className="rounded-2xl border border-border bg-surface p-6 shadow-xs sm:p-10">
-        <div className="max-w-3xl">
-          <span className="inline-flex items-center rounded-full border border-brand/20 bg-brand/5 px-3 py-1 text-xs font-medium text-brand">
-            Phase 0 工程骨架已就绪 · 零成本 Vercel + Neon PostgreSQL 架构
-          </span>
-          <h1 className="mt-4 text-2xl font-bold tracking-tight text-ink sm:text-4xl">
-            西交利物浦大学二手电动车交易与分析平台
-          </h1>
-          <p className="mt-3 text-sm leading-relaxed text-muted sm:text-base">
-            围绕校内真实用车与交割场景打造：清晰区分买家、卖家与管理员登录身份，提供并发安全的预约锁车流程，并通过服务端实时聚合呈现多维校园二手车行情与经营分析。
-          </p>
-        </div>
-
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {PHASE_FEATURES.map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.title}
-                className="rounded-xl border border-border bg-canvas/70 p-4"
-              >
-                <Icon className="h-5 w-5 text-brand" />
-                <h2 className="mt-3 text-sm font-semibold text-ink">
-                  {item.title}
-                </h2>
-                <p className="mt-1.5 text-xs leading-relaxed text-muted">
-                  {item.detail}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      <section
-        id="market-preview"
-        className="mt-8 rounded-2xl border border-border bg-surface p-6 shadow-xs"
-      >
-        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-          <div>
-            <h2 className="text-base font-semibold text-ink">
-              ECharts 按需渲染验证（各校区供需概览预览）
-            </h2>
-            <p className="text-xs text-muted">
-              当前为 Phase 0 骨架验证图表；接入 Phase 1–2 数据库种子后将由后端 SQL 实时聚合驱动。
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      {/* Hero — compact, informative, no oversized banner */}
+      <section className="rounded-xl border border-border bg-surface px-5 py-6 sm:px-7 sm:py-7">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-2xl space-y-3">
+            <p className="text-xs font-medium tracking-wide text-accent">
+              XJTLU 校内二手电动车 · 实时交易大厅
+            </p>
+            <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+              在西浦，安心买卖一辆二手电动车
+            </h1>
+            <p className="text-sm leading-relaxed text-muted">
+              每辆车都附带同类参考价与价格竞争力判断，按校区、牌照和电池类型快速筛选；
+              预约由卖家确认后再交换联系方式，在校内地标当面验车交割。
             </p>
           </div>
-          <span className="tabular-nums rounded-md bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent">
-            ECharts Core · Canvas
-          </span>
+          <div className="flex flex-wrap gap-2 lg:justify-end">
+            <Link href={cta.primary.href} className={buttonVariants({ variant: "primary" })}>
+              <PrimaryIcon aria-hidden="true" />
+              {cta.primary.label}
+            </Link>
+            {cta.secondary ? (
+              <Link href={cta.secondary.href} className={buttonVariants({ variant: "outline" })}>
+                {cta.secondary.label}
+              </Link>
+            ) : null}
+          </div>
         </div>
 
-        <div className="mt-4">
-          <EChartBox
-            option={SPIKE_CHART_OPTION}
-            height={280}
-            ariaLabel="西浦各校区二手电动车供需预览图表"
-          />
+        <ul className="mt-6 grid gap-3 border-t border-border pt-5 sm:grid-cols-3">
+          {ASSURANCES.map(({ icon: Icon, label, detail }) => (
+            <li key={label} className="flex items-start gap-3">
+              <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand/8 text-brand">
+                <Icon aria-hidden="true" className="size-4" />
+              </span>
+              <span className="min-w-0 leading-tight">
+                <span className="block text-sm font-medium text-ink">{label}</span>
+                <span className="mt-0.5 block text-xs text-muted">{detail}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Listing */}
+      <section aria-labelledby="market-listing-heading" className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <h2 id="market-listing-heading" className="text-lg font-semibold text-ink">
+            {applied.includeReserved ? "在售与已预订车辆" : "在售车辆"}
+          </h2>
+          {result.totalPages > 0 ? (
+            <p className="text-xs text-muted tabular-nums">
+              第 {result.page} / {result.totalPages} 页 · 每页 {result.pageSize} 辆
+            </p>
+          ) : null}
         </div>
+
+        <MarketFilterBar
+          key={JSON.stringify(applied)}
+          applied={applied}
+          availableBrands={result.availableBrands}
+          total={result.total}
+        />
+
+        {result.items.length > 0 ? (
+          <>
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {result.items.map((vehicle, index) => (
+                <li key={vehicle.id} className="flex">
+                  <VehicleCard vehicle={vehicle} priority={index < 4} />
+                </li>
+              ))}
+            </ul>
+            <div className="pt-2">
+              <MarketPagination applied={applied} totalPages={result.totalPages} />
+            </div>
+          </>
+        ) : (
+          <EmptyState
+            icon={SearchX}
+            title={hasActiveFilters ? "没有符合条件的车辆" : "市场暂时没有在售车辆"}
+            description={
+              hasActiveFilters
+                ? "试试放宽价格区间、切换校区，或勾选「包含已预订车辆」。"
+                : "新车上架后会第一时间出现在这里，也可以先看看校园行情。"
+            }
+            action={
+              hasActiveFilters ? (
+                <Link href="/" className={buttonVariants({ variant: "primary" })}>
+                  重置全部筛选
+                </Link>
+              ) : (
+                <Link href="/market/insights" className={buttonVariants({ variant: "outline" })}>
+                  查看校园行情
+                </Link>
+              )
+            }
+          />
+        )}
       </section>
     </div>
   );
