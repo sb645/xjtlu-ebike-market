@@ -8,6 +8,7 @@ import { ApiError } from "@/lib/api/errors";
 import type { AuthActor } from "@/lib/auth/policy";
 import { stripJpegMetadata } from "@/lib/images/jpeg-strip";
 import { prisma } from "@/lib/prisma";
+import { maskDisplayName } from "@/lib/utils";
 import { toggleFavorite } from "@/server/services/favorite.service";
 import { getVehicleDetail } from "@/server/services/market.service";
 import {
@@ -156,12 +157,16 @@ describe.runIf(Boolean(process.env.DATABASE_URL))("Phase 3 workflow against Post
       getVehicleDetail(vehicle.id, null, now),
     ]);
     expect(buyerWorkspace.reservations.find(({ id }) => id === stale.id)).toMatchObject({
-      status: "EXPIRED", rawStatus: "ACCEPTED", vehicle: { status: "AVAILABLE" }, counterparty: { unlockedContact: null },
+      status: "EXPIRED",
+      rawStatus: "ACCEPTED",
+      vehicle: { status: "AVAILABLE" },
+      counterparty: { name: maskDisplayName(sellerId), unlockedContact: null },
     });
     expect(sellerWorkspace.vehicles.find(({ id }) => id === vehicle.id)).toMatchObject({
       status: "AVAILABLE", hasAcceptedReservation: false, pendingReservationCount: 1,
     });
     expect(marketDetail?.status).toBe("AVAILABLE");
+    expect(marketDetail?.seller.name).toBe(maskDisplayName(sellerId));
 
     await expect(acceptReservation(seller, pending.id, now)).resolves.toMatchObject({ status: "ACCEPTED" });
     await expect(prisma.reservation.findUniqueOrThrow({ where: { id: stale.id } })).resolves.toMatchObject({ status: "EXPIRED" });
@@ -177,19 +182,28 @@ describe.runIf(Boolean(process.env.DATABASE_URL))("Phase 3 workflow against Post
     await expect(createReservation(buyer, { ...form, scheduledAt: "invalid" }, now)).rejects.toMatchObject({ status: 422 });
 
     const created = await createReservation(buyer, form, now);
-    expect(created).toMatchObject({ status: "PENDING", counterparty: { unlockedContact: null } });
+    expect(created).toMatchObject({
+      status: "PENDING",
+      counterparty: { name: maskDisplayName(sellerId), unlockedContact: null },
+    });
     await expect(cancelReservation(seller, created.id, now)).rejects.toMatchObject({ status: 409 });
 
     const accepted = await acceptReservation(seller, created.id, now);
+    expect(accepted.counterparty.name).toBe(buyer.userId);
     expect(accepted.counterparty.unlockedContact).toEqual({ wechat: `${buyer.userId}-wechat`, phone: "12345678901" });
     const workspace = await listBuyerWorkspace(buyer, now);
-    expect(workspace.reservations.find(({ id }) => id === created.id)?.counterparty.unlockedContact).toEqual({
+    const unlockedRow = workspace.reservations.find(({ id }) => id === created.id);
+    expect(unlockedRow?.counterparty.name).toBe(sellerId);
+    expect(unlockedRow?.counterparty.unlockedContact).toEqual({
       wechat: `${sellerId}-wechat`, phone: "12345678901",
     });
 
     const completed = await confirmReservationComplete(buyer, created.id, { agreedPrice: 1050 }, now);
     expect(completed).toMatchObject({
-      status: "COMPLETED", agreedPrice: 1050, vehicle: { status: "SOLD" }, counterparty: { unlockedContact: null },
+      status: "COMPLETED",
+      agreedPrice: 1050,
+      vehicle: { status: "SOLD" },
+      counterparty: { name: maskDisplayName(sellerId), unlockedContact: null },
     });
     await expect(prisma.reservation.findUniqueOrThrow({ where: { id: created.id } })).resolves.toMatchObject({
       agreedPrice: 1050, completedAt: now,

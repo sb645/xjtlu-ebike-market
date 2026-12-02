@@ -3,6 +3,7 @@ import { conflict, forbidden, notFound } from "@/lib/api/errors";
 import { assertCan, type AuthActor } from "@/lib/auth/policy";
 import { toCsvWithBom } from "@/lib/csv";
 import { prisma } from "@/lib/prisma";
+import { getEffectiveReservationStatus } from "@/lib/reservations/status";
 import { formatDateKeyShanghai, formatDateTimeShanghai } from "@/lib/utils";
 import type {
   AdminAuditQueryInput,
@@ -282,12 +283,19 @@ async function readVehicleCsvRows(cutoff: Date | undefined) {
   ]);
 }
 
-async function readOrderCsvRows(cutoff: Date | undefined) {
+async function readOrderCsvRows(cutoff: Date | undefined, now: Date) {
   const rows = await prisma.reservation.findMany({
     where: { vehicle: { deletedAt: null }, createdAt: cutoff && { gte: cutoff } },
     orderBy: [...newestFirst],
     select: {
-      id: true, vehicleId: true, status: true, agreedPrice: true, scheduledAt: true, createdAt: true, completedAt: true,
+      id: true,
+      vehicleId: true,
+      status: true,
+      expiresAt: true,
+      agreedPrice: true,
+      scheduledAt: true,
+      createdAt: true,
+      completedAt: true,
       buyer: { select: personSelect },
       vehicle: { select: {
         title: true, brand: true, model: true, campusZone: true, askingPrice: true,
@@ -296,9 +304,20 @@ async function readOrderCsvRows(cutoff: Date | undefined) {
     },
   });
   return rows.map(({ vehicle, buyer, ...row }) => [
-    row.id, row.vehicleId, vehicle.title, `${vehicle.brand} ${vehicle.model}`, vehicle.campusZone,
-    row.status, vehicle.askingPrice, row.agreedPrice, buyer.name, buyer.email, vehicle.seller.name,
-    vehicle.seller.email, formatDateTimeShanghai(row.scheduledAt), formatDateTimeShanghai(row.createdAt),
+    row.id,
+    row.vehicleId,
+    vehicle.title,
+    `${vehicle.brand} ${vehicle.model}`,
+    vehicle.campusZone,
+    getEffectiveReservationStatus(row, now),
+    vehicle.askingPrice,
+    row.agreedPrice,
+    buyer.name,
+    buyer.email,
+    vehicle.seller.name,
+    vehicle.seller.email,
+    formatDateTimeShanghai(row.scheduledAt),
+    formatDateTimeShanghai(row.createdAt),
     row.completedAt ? formatDateTimeShanghai(row.completedAt) : null,
   ]);
 }
@@ -313,7 +332,7 @@ export async function exportAdminCsv(
   const cutoff = range === "all" ? undefined : new Date(
     Date.parse(`${date}T00:00:00+08:00`) - (Number.parseInt(range, 10) - 1) * 86_400_000,
   );
-  const rows = type === "vehicles" ? await readVehicleCsvRows(cutoff) : await readOrderCsvRows(cutoff);
+  const rows = type === "vehicles" ? await readVehicleCsvRows(cutoff) : await readOrderCsvRows(cutoff, now);
   const csv = toCsvWithBom(type === "vehicles" ? vehicleCsvHeaders : orderCsvHeaders, rows);
   const rowCount = rows.length;
   await writeAuditLog(prisma, actor, "ADMIN_EXPORT_CSV", "Export", type, { type, range, rowCount });

@@ -103,12 +103,12 @@ export default async function VehicleDetailPage({
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
         {/* Gallery */}
-        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+        <div className="relative z-20 min-w-0 lg:col-start-1 lg:row-start-1">
           <VehicleGallery images={detail.images} title={detail.title} />
         </div>
 
         {/* Sticky summary + seller */}
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
+        <aside className="relative z-10 flex flex-col gap-4 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
           <Card className="relative overflow-hidden">
             <div aria-hidden="true" className="xj-hairline h-0.5 w-full" />
             <CardHeader className="gap-3 pt-5 pb-4">
@@ -256,7 +256,7 @@ export default async function VehicleDetailPage({
                       <CardTitle>同类车价格位置</CardTitle>
                     </div>
                     <CardDescription>
-                      以近期同类车辆的挂牌 / 成交价为参照，展示最低 ~ Q1 ~ 中位 ~ Q3 ~ 最高区间。
+                      对比近期同类电动车的最低价、参考价与最高价，一眼看懂这辆车值不值。
                     </CardDescription>
                   </div>
                   <Badge variant="neutral" className="tabular-nums">
@@ -433,7 +433,7 @@ function SellerCard({ detail }: { detail: VehicleDetailDto }) {
           <div className="flex gap-2.5 rounded-xl border border-dashed border-iris/25 bg-iris/[0.03] px-3 py-2.5">
             <LockKeyhole aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-iris" />
             <p className="text-xs leading-relaxed text-muted">
-              发起预约并由卖家确认后解锁校内联系方式（微信 / 手机号），平台不公开展示个人信息。
+              发起预约并由卖家确认后解锁真实姓名与校内联系方式（微信 / 手机号），平台默认脱敏保护个人隐私。
             </p>
           </div>
         )}

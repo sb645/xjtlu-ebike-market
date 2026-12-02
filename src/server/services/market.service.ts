@@ -8,6 +8,7 @@ import {
 } from "@/lib/constants/xjtlu";
 import { prisma } from "@/lib/prisma";
 import { canUnlockContact, getEffectiveReservationStatus } from "@/lib/reservations/status";
+import { maskDisplayName } from "@/lib/utils";
 import { publicVehicleWhere, readMarketPricePeers, readVehicleViewCounts } from "@/server/repositories/analytics.repository";
 import type {
   MarketFilterInput,
@@ -108,9 +109,17 @@ export async function listMarketVehicles(
   const requestedPage = Number.isSafeInteger(filters.page) ? Math.max(1, filters.page!) : 1;
   const search = q?.replace(/[\\%_]/g, "\\$&");
   const now = new Date();
+  const liveAccepted: Prisma.ReservationWhereInput = { status: "ACCEPTED", expiresAt: { gt: now } };
   const visible: Prisma.VehicleWhereInput = {
     ...publicVehicleWhere,
-    status: { in: includeReserved ? ["AVAILABLE", "RESERVED"] : ["AVAILABLE"] },
+    ...(includeReserved
+      ? { status: { in: ["AVAILABLE", "RESERVED"] } }
+      : {
+          OR: [
+            { status: "AVAILABLE" },
+            { status: "RESERVED", reservations: { none: liveAccepted } },
+          ],
+        }),
   };
   const where: Prisma.VehicleWhereInput = {
     ...visible,
@@ -150,18 +159,20 @@ export async function listMarketVehicles(
       select: {
         ...vehicleFields,
         ...favoriteFields(viewerSession?.user.id),
+        reservations: { where: liveAccepted, select: { id: true }, take: 1 },
         seller: { select: { name: true, studentVerified: true } },
       },
     });
     const viewCounts = await readVehicleViewCounts(db, vehicles.map(({ id }) => id));
 
     return {
-      items: vehicles.map(({ seller, favorites, _count, images, createdAt, ...vehicle }) => ({
+      items: vehicles.map(({ seller, favorites, reservations, _count, images, createdAt, status, ...vehicle }) => ({
         ...vehicle,
+        status: status === "RESERVED" && reservations.length === 0 ? "AVAILABLE" : status,
         coverImage: images[0] ?? "",
         imageCount: images.length,
         createdAt: createdAt.toISOString(),
-        sellerName: seller.name,
+        sellerName: maskDisplayName(seller.name),
         sellerVerified: seller.studentVerified,
         favoriteCount: _count.favorites,
         viewCount: viewCounts.get(vehicle.id) ?? 0,
@@ -263,6 +274,7 @@ export async function getVehicleDetail(
     const unlockedContact = viewerSession && (isOwner || (activeReservation && canUnlockContact(activeReservation, now)))
       ? { wechat: contactWechat, phone: contactPhone }
       : null;
+    const canRevealSellerName = isOwner || canModerate || unlockedContact !== null;
 
     return {
       ...details,
@@ -273,6 +285,7 @@ export async function getVehicleDetail(
       viewCount: viewCounts.get(vehicleId) ?? 0,
       seller: {
         ...seller,
+        name: canRevealSellerName ? seller.name : maskDisplayName(seller.name),
         listedCount: sellerCounts.reduce((sum, row) => sum + row._count._all, 0),
         soldCount: sellerCounts.find((row) => row.status === "SOLD")?._count._all ?? 0,
       },

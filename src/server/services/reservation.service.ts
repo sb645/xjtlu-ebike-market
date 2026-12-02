@@ -3,6 +3,7 @@ import { computeTieredPriceReference } from "@/lib/analytics/metrics";
 import { conflict, forbidden, notFound, unprocessable } from "@/lib/api/errors";
 import { assertCan, type AuthActor, type PolicyAction } from "@/lib/auth/policy";
 import { prisma } from "@/lib/prisma";
+import { maskDisplayName } from "@/lib/utils";
 import {
   canUnlockContact,
   getEffectiveReservationStatus,
@@ -107,6 +108,9 @@ function toReservationItem(
 ): ReservationItemDto {
   const { seller, reservations, images, status, ...vehicle } = row.vehicle;
   const { contactWechat, contactPhone, ...counterparty } = role === "SELLER" ? row.buyer : seller;
+  const unlockedContact = canUnlockContact(row, now)
+    ? { wechat: contactWechat, phone: contactPhone }
+    : null;
   return {
     id: row.id,
     vehicleId: row.vehicleId,
@@ -127,7 +131,8 @@ function toReservationItem(
     },
     counterparty: {
       ...counterparty,
-      unlockedContact: canUnlockContact(row, now) ? { wechat: contactWechat, phone: contactPhone } : null,
+      name: unlockedContact ? counterparty.name : maskDisplayName(counterparty.name),
+      unlockedContact,
     },
   };
 }
@@ -233,7 +238,7 @@ export async function listBuyerWorkspace(actor: AuthActor, now = new Date()): Pr
           coverImage: images[0] ?? "",
           imageCount: images.length,
           createdAt: createdAt.toISOString(),
-          sellerName: seller.name,
+          sellerName: maskDisplayName(seller.name),
           sellerVerified: seller.studentVerified,
           favoriteCount: _count.favorites,
           viewCount: views.get(card.id) ?? 0,

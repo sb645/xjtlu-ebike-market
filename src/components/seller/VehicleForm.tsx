@@ -1108,7 +1108,7 @@ function PricingSuggestionCard({
 
             {suggestion.suggestedMinPrice !== null && suggestion.suggestedMaxPrice !== null ? (
               <div className="space-y-1 rounded-xl border border-iris/10 bg-gradient-to-br from-iris/[0.05] via-white to-orchid/[0.06] px-3.5 py-3">
-                <p className="text-xs text-muted">建议挂牌区间（Q1 ~ Q3）</p>
+                <p className="text-xs text-muted">建议主流挂牌区间</p>
                 <p className="text-2xl font-semibold tracking-[-0.02em] text-brand tabular-nums">
                   {formatPrice(suggestion.suggestedMinPrice)}
                   <span className="mx-1 text-muted">~</span>

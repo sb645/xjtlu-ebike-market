@@ -176,31 +176,41 @@ export async function loginUser(input: LoginInput): Promise<{
     throw unauthorized("邮箱或密码错误");
   }
 
-  if (user.status !== "ACTIVE") {
-    throw forbidden("该账号已被封禁，请联系平台管理员");
-  }
-
-  if (user.isAdmin && !user.canBuy) {
-    throw forbidden("管理员账号请前往独立管理后台入口登录");
-  }
-
-  const needsSellerActivation = input.role === "SELLER" && !user.isSeller;
-  const activeRole: "BUYER" | "SELLER" = needsSellerActivation ? "BUYER" : input.role;
   const rawToken = generateSessionToken();
   const tokenHash = hashSessionToken(rawToken);
   const expiresAt = nextSessionExpiry();
 
-  await prisma.session.create({
-    data: {
-      tokenHash,
-      userId: user.id,
-      activeRole,
-      expiresAt,
-    },
+  const { fresh, activeRole, needsSellerActivation } = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
+    const current = await tx.user.findUnique({
+      where: { id: user.id },
+      select: {
+        ...USER_SELECT,
+        status: true,
+      },
+    });
+    if (!current || current.status !== "ACTIVE") {
+      throw forbidden("该账号已被封禁，请联系平台管理员");
+    }
+    if (current.isAdmin && !current.canBuy) {
+      throw forbidden("管理员账号请前往独立管理后台入口登录");
+    }
+
+    const requiresSellerActivation = input.role === "SELLER" && !current.isSeller;
+    const role: "BUYER" | "SELLER" = requiresSellerActivation ? "BUYER" : input.role;
+    await tx.session.create({
+      data: {
+        tokenHash,
+        userId: current.id,
+        activeRole: role,
+        expiresAt,
+      },
+    });
+    return { fresh: current, activeRole: role, needsSellerActivation: requiresSellerActivation };
   });
 
   return {
-    user: toSelfUserDto(user),
+    user: toSelfUserDto(fresh),
     activeRole,
     needsSellerActivation,
     rawToken,
@@ -232,40 +242,47 @@ export async function loginAdmin(input: AdminLoginInput): Promise<{
     throw unauthorized("管理员邮箱或密码错误");
   }
 
-  if (user.status !== "ACTIVE") {
-    throw forbidden("该账号已被封禁");
-  }
-
-  if (!user.isAdmin) {
-    throw forbidden("该账号没有平台管理员权限");
-  }
-
   const rawToken = generateSessionToken();
   const tokenHash = hashSessionToken(rawToken);
   const expiresAt = nextSessionExpiry();
 
-  await prisma.$transaction([
-    prisma.session.create({
+  const fresh = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
+    const current = await tx.user.findUnique({
+      where: { id: user.id },
+      select: {
+        ...USER_SELECT,
+        status: true,
+      },
+    });
+    if (!current || current.status !== "ACTIVE") {
+      throw forbidden("该账号已被封禁");
+    }
+    if (!current.isAdmin) {
+      throw forbidden("该账号没有平台管理员权限");
+    }
+    await tx.session.create({
       data: {
         tokenHash,
-        userId: user.id,
+        userId: current.id,
         activeRole: "ADMIN",
         expiresAt,
       },
-    }),
-    prisma.auditLog.create({
+    });
+    await tx.auditLog.create({
       data: {
-        actorId: user.id,
+        actorId: current.id,
         actorRole: "ADMIN",
         action: "ADMIN_LOGIN",
         targetType: "User",
-        targetId: user.id,
+        targetId: current.id,
       },
-    }),
-  ]);
+    });
+    return current;
+  });
 
   return {
-    user: toSelfUserDto(user),
+    user: toSelfUserDto(fresh),
     activeRole: "ADMIN",
     rawToken,
     expiresAt,

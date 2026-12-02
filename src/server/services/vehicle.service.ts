@@ -193,8 +193,9 @@ export async function updateVehicle(
       ? undefined
       : await validateImages(tx, actor.userId, input.images, existing.images);
     let { moderationStatus, anomalyReason } = existing;
-    if (input.askingPrice !== undefined || input.brand !== undefined || input.ageMonths !== undefined ||
-      moderationStatus !== "APPROVED") {
+    const pricingChanged =
+      input.askingPrice !== undefined || input.brand !== undefined || input.ageMonths !== undefined;
+    if (pricingChanged || moderationStatus === "REJECTED") {
       const target = {
         id: vehicleId,
         brand: input.brand ?? existing.brand,
@@ -203,8 +204,12 @@ export async function updateVehicle(
       };
       const reference = computeTieredPriceReference(target, await readMarketPricePeers(tx, now));
       const warning = detectPricingAnomaly(reference, target.askingPrice);
-      moderationStatus = moderationStatus === "REJECTED" || warning.isAnomaly ? "PENDING_REVIEW" : "APPROVED";
-      anomalyReason = warning.reason;
+      if (moderationStatus === "PENDING_REVIEW") {
+        anomalyReason = warning.isAnomaly ? warning.reason : anomalyReason;
+      } else {
+        moderationStatus = moderationStatus === "REJECTED" || warning.isAnomaly ? "PENDING_REVIEW" : "APPROVED";
+        anomalyReason = warning.reason;
+      }
     }
 
     if (input.status === "OFF_SHELF") await rejectPendingReservations(tx, vehicleId);

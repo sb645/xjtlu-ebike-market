@@ -10,7 +10,7 @@ import {
   zeroFillShanghaiDailySeries,
 } from "@/lib/analytics/metrics";
 import { notFound } from "@/lib/api/errors";
-import { assertCan, type AuthActor } from "@/lib/auth/policy";
+import { assertCan, can, type AuthActor } from "@/lib/auth/policy";
 import type { SessionContext } from "@/lib/auth/session";
 import { BATTERY_TYPE_LABELS, LICENSE_TYPE_LABELS } from "@/lib/constants/xjtlu";
 import { prisma } from "@/lib/prisma";
@@ -222,9 +222,20 @@ export async function recordVehicleView(input: {
   visitorKey: string;
 }): Promise<{ recorded: boolean }> {
   const { vehicleId, session, visitorKey } = input;
+  const viewerId = session?.user.id;
+  const canModerate = can(session?.actor, "admin:moderate_vehicle");
   return prisma.$transaction(async (db) => {
     const vehicle = await db.vehicle.findFirst({
-      where: { id: vehicleId, deletedAt: null },
+      where: {
+        id: vehicleId,
+        deletedAt: null,
+        ...(!canModerate && {
+          OR: [
+            { moderationStatus: "APPROVED" },
+            ...(viewerId ? [{ sellerId: viewerId }] : []),
+          ],
+        }),
+      },
       select: { sellerId: true },
     });
     if (!vehicle) throw notFound();

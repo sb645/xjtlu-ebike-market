@@ -40,7 +40,7 @@ export const adminVehiclesQuerySchema = z.object({
   status: z
     .enum(["ALL", "AVAILABLE", "RESERVED", "SOLD", "OFF_SHELF"])
     .default("ALL"),
-  page: z.coerce.number().int().min(1).default(1),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(20),
 });
 
@@ -48,14 +48,14 @@ export const adminUsersQuerySchema = z.object({
   q: z.string().trim().max(80).optional(),
   status: z.enum(["ALL", "ACTIVE", "BANNED"]).default("ALL"),
   role: z.enum(["ALL", "BUYER", "SELLER", "ADMIN"]).default("ALL"),
-  page: z.coerce.number().int().min(1).default(1),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(20),
 });
 
 export const adminAuditQuerySchema = z.object({
   q: z.string().trim().max(80).optional(),
   action: z.string().trim().max(60).optional(),
-  page: z.coerce.number().int().min(1).default(1),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(20),
 });
 

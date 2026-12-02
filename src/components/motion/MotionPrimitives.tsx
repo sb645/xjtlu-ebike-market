@@ -8,6 +8,8 @@ import {
   useMotionTemplate,
   useMotionValue,
   useReducedMotion,
+  useSpring,
+  useTransform,
   type HTMLMotionProps,
   type Transition,
   type Variants,
@@ -23,10 +25,18 @@ import { cn } from "@/lib/utils";
 export const EASE_OUT_EXPO = [0.22, 1, 0.36, 1] as const;
 
 /** Entrance choreography spring (cards, sections, panels). */
-export const SPRING_SOFT: Transition = { type: "spring", stiffness: 260, damping: 24 };
+export const SPRING_SOFT: Transition = {
+  type: "spring",
+  stiffness: 260,
+  damping: 24,
+};
 
 /** Shared-element spring for sliding pills / indicators. */
-export const SPRING_SNAPPY: Transition = { type: "spring", stiffness: 420, damping: 32 };
+export const SPRING_SNAPPY: Transition = {
+  type: "spring",
+  stiffness: 420,
+  damping: 32,
+};
 
 /** Default stagger between sibling entrances (seconds). */
 export const STAGGER = 0.04;
@@ -105,6 +115,104 @@ export function SpotlightCard({
         style={{ backgroundImage: sheen }}
       />
     </motion.div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*                              Tilt spotlight card                           */
+/* -------------------------------------------------------------------------- */
+
+export interface TiltSpotlightCardProps {
+  children: ReactNode;
+  /** Classes for the outer perspective wrapper (layout: `flex w-full`, grid spans…). */
+  className?: string;
+  /** Classes for the inner rotating surface. */
+  innerClassName?: string;
+  /** Spotlight radius in px. */
+  size?: number;
+  /** Peak rotation in degrees at the card edges. */
+  maxTilt?: number;
+}
+
+const TILT_SPRING = { stiffness: 260, damping: 26, mass: 0.6 } as const;
+
+/**
+ * 3D sibling of `SpotlightCard`: the surface tilts up to ±`maxTilt`° toward the
+ * mouse (`[perspective:1000px]` wrapper + `preserve-3d` surface), with a
+ * cursor-tracked specular glare, the Orchid/Iris border spotlight ring and a
+ * 1.2% hover lift. All tracking lives in motion values — no React re-renders.
+ * Touch, pen and `prefers-reduced-motion` never rotate (identity transform),
+ * so layout width is untouched on mobile. Children may opt into depth with
+ * `[transform:translateZ(…)]` as long as every ancestor up to the surface
+ * keeps `[transform-style:preserve-3d]` and no `overflow-hidden`/`isolate`.
+ */
+export function TiltSpotlightCard({
+  children,
+  className,
+  innerClassName,
+  size = 320,
+  maxTilt = 5.5,
+}: TiltSpotlightCardProps) {
+  const reduceMotion = useReducedMotion();
+  const x = useMotionValue(-size);
+  const y = useMotionValue(-size);
+  const tiltX = useMotionValue(0);
+  const tiltY = useMotionValue(0);
+  const lift = useMotionValue(1);
+  const rotateX = useSpring(tiltX, TILT_SPRING);
+  const rotateY = useSpring(tiltY, TILT_SPRING);
+  const scale = useSpring(lift, TILT_SPRING);
+  // Glare drifts a touch further than the cursor so the light feels "behind" the glass.
+  const glareX = useTransform(x, (v) => v * 1.06);
+  const glareY = useTransform(y, (v) => v * 1.06);
+
+  const ring = useMotionTemplate`radial-gradient(${size}px circle at ${x}px ${y}px, rgba(206,87,193,0.95), rgba(124,58,237,0.7) 26%, rgba(13,148,136,0.45) 50%, transparent 72%)`;
+  const glare = useMotionTemplate`radial-gradient(${Math.round(size * 0.9)}px circle at ${glareX}px ${glareY}px, rgba(255,255,255,0.26), rgba(255,255,255,0.08) 32%, rgba(206,87,193,0.05) 52%, transparent 70%)`;
+
+  function reset() {
+    tiltX.set(0);
+    tiltY.set(0);
+    lift.set(1);
+  }
+
+  function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== "mouse") return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const localX = event.clientX - rect.left;
+    const localY = event.clientY - rect.top;
+    x.set(localX);
+    y.set(localY);
+    if (reduceMotion || rect.width === 0 || rect.height === 0) return;
+    const px = Math.min(Math.max(localX / rect.width, 0), 1);
+    const py = Math.min(Math.max(localY / rect.height, 0), 1);
+    // Hovered edge presses away from the viewer.
+    tiltX.set((0.5 - py) * 2 * maxTilt);
+    tiltY.set((px - 0.5) * 2 * maxTilt);
+    lift.set(1.012);
+  }
+
+  return (
+    <div className={cn("group/spotlight relative [perspective:1000px]", className)}>
+      <motion.div
+        onPointerMove={handlePointerMove}
+        onPointerLeave={reset}
+        onPointerCancel={reset}
+        style={{ rotateX, rotateY, scale, transformStyle: "preserve-3d" }}
+        className={cn("relative flex w-full rounded-2xl", innerClassName)}
+      >
+        {children}
+        <motion.div
+          aria-hidden="true"
+          className="xj-ring-mask pointer-events-none absolute inset-0 z-20 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover/spotlight:opacity-100"
+          style={{ backgroundImage: ring }}
+        />
+        <motion.div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-20 rounded-[inherit] opacity-0 transition-opacity duration-500 group-hover/spotlight:opacity-100"
+          style={{ backgroundImage: glare }}
+        />
+      </motion.div>
+    </div>
   );
 }
 
@@ -236,7 +344,12 @@ export function FadeInStagger({
   const trigger: MotionElementProps = inView
     ? { whileInView: "show", viewport: { once: true, amount: "some" } }
     : { animate: "show" };
-  return renderMotionTag(as, { ...props, ...trigger, variants, initial: "hidden" });
+  return renderMotionTag(as, {
+    ...props,
+    ...trigger,
+    variants,
+    initial: "hidden",
+  });
 }
 
 export interface FadeInItemProps extends ChoreographyProps {
@@ -250,7 +363,10 @@ export function FadeInItem({ as = "div", y = 14, ...props }: FadeInItemProps) {
   const variants: Variants =
     y === 14
       ? fadeUpVariants
-      : { hidden: { opacity: 0, y }, show: { opacity: 1, y: 0, transition: SPRING_SOFT } };
+      : {
+          hidden: { opacity: 0, y },
+          show: { opacity: 1, y: 0, transition: SPRING_SOFT },
+        };
   return renderMotionTag(as, { ...props, variants });
 }
 

@@ -14,7 +14,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { SpotlightCard } from "@/components/motion/MotionPrimitives";
+import { TiltSpotlightCard } from "@/components/motion/MotionPrimitives";
 import { Badge, focusRingClass, VehicleStatusBadge, type BadgeVariant } from "@/components/ui";
 import {
   BATTERY_TYPE_LABELS,
@@ -136,56 +136,76 @@ export interface VehicleCardProps {
 
 /**
  * Market-hall card: 4:3 cover → title → price row → ≤3 spec chips → pickup &
- * seller meta. The whole card is a single link target for easy tapping; the
- * spotlight aura, lift and photo zoom are hover-only enhancements.
+ * seller meta. The whole card is a single link target for easy tapping; the 3D
+ * tilt, spotlight aura, lift, floating badges and photo zoom are mouse-hover
+ * enhancements only.
+ *
+ * Depth contract: `TiltSpotlightCard` → Link → photo / body / price wrappers all
+ * keep `[transform-style:preserve-3d]` and avoid `overflow-hidden`, so the
+ * status badge, photo-count pill and price row can float on `translateZ` while
+ * hovered. They sit flat at rest so text rasterises crisply.
  */
+const FLOAT_HIGH =
+  "[backface-visibility:hidden] transition-transform duration-300 ease-out group-hover/spotlight:[transform:translateZ(20px)] motion-reduce:transition-none motion-reduce:group-hover/spotlight:[transform:none]";
+const FLOAT_LOW =
+  "[backface-visibility:hidden] transition-transform duration-300 ease-out group-hover/spotlight:[transform:translateZ(14px)] motion-reduce:transition-none motion-reduce:group-hover/spotlight:[transform:none]";
+const PRESERVE_3D = "[transform-style:preserve-3d]";
+
 export function VehicleCard({ vehicle, priority = false }: VehicleCardProps) {
   const retention =
     vehicle.originalPrice > 0 ? (vehicle.askingPrice / vehicle.originalPrice) * 100 : null;
   const sellerInitial = vehicle.sellerName.trim().charAt(0) || "西";
 
   return (
-    <SpotlightCard className="flex w-full">
+    <TiltSpotlightCard className="flex w-full">
       <Link
         href={`/vehicles/${vehicle.id}`}
         className={cn(
-          "group/card relative flex w-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-surface text-ink",
+          "group/card relative flex w-full flex-col rounded-2xl border border-border/80 bg-surface text-ink",
           "shadow-[0_1px_2px_rgba(1,5,68,0.04),0_10px_28px_-18px_rgba(1,5,68,0.18)] transition-shadow duration-300 ease-out",
           "hover:shadow-[0_1px_2px_rgba(1,5,68,0.05),0_26px_48px_-24px_rgba(109,40,217,0.5)]",
+          PRESERVE_3D,
           focusRingClass,
         )}
       >
-        <div className="relative aspect-[4/3] w-full overflow-hidden bg-canvas">
-          {vehicle.coverImage ? (
-            <img
-              src={vehicle.coverImage}
-              alt={`${vehicle.brand} ${vehicle.model} 实拍封面`}
-              loading={priority ? "eager" : "lazy"}
-              decoding="async"
-              className="size-full object-cover transition-transform duration-500 ease-out group-hover/card:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover/card:scale-100"
+        <div className={cn("relative aspect-[4/3] w-full", PRESERVE_3D)}>
+          <div className="absolute inset-0 overflow-hidden rounded-t-[calc(1rem-1px)] bg-canvas">
+            {vehicle.coverImage ? (
+              <img
+                src={vehicle.coverImage}
+                alt={`${vehicle.brand} ${vehicle.model} 实拍封面`}
+                loading={priority ? "eager" : "lazy"}
+                decoding="async"
+                className="size-full object-cover transition-transform duration-500 ease-out group-hover/card:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover/card:scale-100"
+              />
+            ) : (
+              <VehiclePhotoPlaceholder className="size-full" />
+            )}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#010544]/45 via-transparent to-[#010544]/15 opacity-80 transition-opacity duration-300 group-hover/card:opacity-100"
             />
-          ) : (
-            <VehiclePhotoPlaceholder className="size-full" />
-          )}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#010544]/45 via-transparent to-[#010544]/15 opacity-80 transition-opacity duration-300 group-hover/card:opacity-100"
-          />
-          <div className="absolute top-3 left-3">
+          </div>
+          <div className={cn("absolute top-3 left-3", FLOAT_HIGH)}>
             <VehicleStatusBadge
               status={vehicle.status}
               className="border-white/70 bg-white/90 shadow-[0_2px_8px_rgba(1,5,68,0.18)] backdrop-blur-md"
             />
           </div>
           {vehicle.imageCount > 1 ? (
-            <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full border border-white/20 bg-[#010544]/55 px-2 py-0.5 text-[11px] font-medium text-white tabular-nums shadow-[0_2px_8px_rgba(1,5,68,0.25)] backdrop-blur-md">
+            <span
+              className={cn(
+                "absolute top-3 right-3 inline-flex items-center gap-1 rounded-full border border-white/20 bg-[#010544]/55 px-2 py-0.5 text-[11px] font-medium text-white tabular-nums shadow-[0_2px_8px_rgba(1,5,68,0.25)] backdrop-blur-md",
+                FLOAT_HIGH,
+              )}
+            >
               <Images aria-hidden="true" className="size-3" />
               {vehicle.imageCount} 张
             </span>
           ) : null}
         </div>
 
-        <div className="flex flex-1 flex-col gap-3.5 px-4 pt-4 pb-4">
+        <div className={cn("flex flex-1 flex-col gap-3.5 px-4 pt-4 pb-4", PRESERVE_3D)}>
           <div className="space-y-1">
             <h3 className="line-clamp-2 text-[15px] leading-snug font-semibold tracking-[-0.01em] text-ink transition-colors duration-200 group-hover/card:text-brand">
               {vehicle.title}
@@ -196,8 +216,8 @@ export function VehicleCard({ vehicle, priority = false }: VehicleCardProps) {
             </p>
           </div>
 
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <div className={cn("space-y-2", PRESERVE_3D)}>
+            <div className={cn("flex flex-wrap items-baseline gap-x-2 gap-y-0.5", FLOAT_LOW)}>
               <span className="text-[22px] leading-none font-semibold tracking-[-0.02em] text-brand tabular-nums">
                 {formatPrice(vehicle.askingPrice)}
               </span>
@@ -212,7 +232,10 @@ export function VehicleCard({ vehicle, priority = false }: VehicleCardProps) {
                 </span>
               ) : null}
             </div>
-            <PriceCompetitivenessBadge askingPrice={vehicle.askingPrice} reference={vehicle.priceReference} />
+            <PriceCompetitivenessBadge
+              askingPrice={vehicle.askingPrice}
+              reference={vehicle.priceReference}
+            />
           </div>
 
           <ul aria-label="关键参数" className="flex flex-wrap gap-1.5">
@@ -253,10 +276,7 @@ export function VehicleCard({ vehicle, priority = false }: VehicleCardProps) {
                 </span>
                 <span className="truncate text-ink">{vehicle.sellerName}</span>
                 {vehicle.sellerVerified ? (
-                  <BadgeCheck
-                    aria-label="西浦邮箱认证"
-                    className="size-3.5 shrink-0 text-accent"
-                  />
+                  <BadgeCheck aria-label="西浦邮箱认证" className="size-3.5 shrink-0 text-accent" />
                 ) : null}
               </span>
               <span className="flex shrink-0 items-center gap-2.5 tabular-nums">
@@ -278,6 +298,6 @@ export function VehicleCard({ vehicle, priority = false }: VehicleCardProps) {
           </div>
         </div>
       </Link>
-    </SpotlightCard>
+    </TiltSpotlightCard>
   );
 }

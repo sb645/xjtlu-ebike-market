@@ -74,7 +74,13 @@ export const vehicleCreateSchema = z.object({
     .min(10, "车况说明至少填写 10 个字符")
     .max(1200, "车况说明不能超过 1200 个字符"),
   images: z
-    .array(z.string().trim().regex(ALLOWED_IMAGE_URL_REGEX, "图片地址不合法"))
+    .array(
+      z
+        .string()
+        .trim()
+        .max(256, "图片地址过长")
+        .regex(ALLOWED_IMAGE_URL_REGEX, "图片地址不合法"),
+    )
     .min(1, "请至少上传 1 张车辆照片")
     .max(6, "最多上传 6 张车辆照片"),
 });
@@ -109,7 +115,7 @@ export const pricingSuggestionQuerySchema = z.object({
 });
 
 export const createReservationSchema = z.object({
-  vehicleId: z.string().trim().min(1, "缺少目标车辆编号"),
+  vehicleId: z.string().trim().min(1, "缺少目标车辆编号").max(64, "车辆编号不合法"),
   scheduledAt: z
     .string()
     .trim()
@@ -135,7 +141,7 @@ export const confirmReservationSchema = z.object({
 });
 
 export const favoriteToggleSchema = z.object({
-  vehicleId: z.string().trim().min(1, "缺少车辆编号"),
+  vehicleId: z.string().trim().min(1, "缺少车辆编号").max(64, "车辆编号不合法"),
 });
 
 export type VehicleCreateInput = z.infer<typeof vehicleCreateSchema>;
