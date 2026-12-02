@@ -1,9 +1,9 @@
 # 西交利物浦大学二手电动车交易平台（XJTLU E-Bike Market）
 
-面向西交利物浦大学（XJTLU）师生的校内二手电动车交易、严格身份隔离与多层次数据可视化分析平台。本项目使用 **Next.js App Router + TypeScript + Tailwind CSS + Prisma（Neon PostgreSQL）+ ECharts** 构建，已实现 **0 成本部署至 Vercel** 并支持本地一键启动运行。
+面向西交利物浦大学（XJTLU）师生的校内二手电动车交易、严格身份隔离与多层次数据可视化分析平台。本项目使用 **Next.js App Router + TypeScript + Tailwind CSS + Framer Motion + Prisma（PostgreSQL）+ ECharts** 构建，支持**本机一键启动演示（适用于腾讯会议屏幕共享展示）**，完整源码与文档托管于 GitHub。
 
-- **公网在线演示地址（Vercel）**：<https://xjtlu-ebike-market.vercel.app>
-- **开源代码仓库（GitHub）**：<https://github.com/sb645/xjtlu-ebike-market>
+- **代码仓库（GitHub）**：<https://github.com/sb645/xjtlu-ebike-market>
+- **本地演示地址**：`http://localhost:3000`（无需云端部署，克隆并启动即可完整体验）
 
 ---
 
@@ -43,13 +43,17 @@
    - **卖家个人经营看板（`/seller/dashboard`）**：展示本人车辆去重浏览（排除自浏览）、近 30 日转化趋势、挂牌价与同行基准对比及中位成交周期；发布/编辑页内嵌**实时定价建议卡片**。
    - **管理员全站后台（`/admin/dashboard`）**：6 个核心 KPI 卡片 + 5 张 ECharts 交互图表（7D/30D/90D/6M 双轴趋势、车龄×保值率散点拟合、品牌箱线图、五校区供需柱状图、去重转化漏斗）+ 规则自动洞察 + 异常定价审核台（低于同类中位 45% 或高于 180% 自动标为 `PENDING_REVIEW`）+ 账号状态管控 + 审计日志 + 带 **UTF-8 BOM 与防公式注入转义（CWE-1236）** 的车辆/订单 CSV 导出。
 
+5. **XJTLU 官方视觉标识与高质感交互动效**
+   - 集成西浦官方矢量校徽、中英文校名与建校二十周年（2006–2026）徽标（`public/brand/`），以午夜蓝 `#010544` × 兰花紫 `#CE57C1` 重塑全站视觉与深色 Bento 英雄区、分屏认证页及磨砂导航。
+   - 基于 `framer-motion` 封装聚光卡片（`SpotlightCard`）、流光边框（`BorderBeam`）、弹性滑块导航（`SlidingTabPill`）与数字滚动计数（`AnimatedNumber`），并统一遵循系统 `prefers-reduced-motion` 无障碍偏好。
+
 ---
 
 ## 三、技术栈
 
 - **应用框架**：Next.js 16.4.6（App Router，TypeScript 5.8 严格模式）、React 19.3
-- **样式与组件**：Tailwind CSS v4、`lucide-react`、统一轻量化学术风 UI 组件库
-- **数据层与校验**：Prisma 6.19.3、PostgreSQL（Vercel + Neon 免费层）、Zod 3.24
+- **样式与动效**：Tailwind CSS v4、Framer Motion 14、`lucide-react`、XJTLU 定制组件与官方品牌矢量标识
+- **数据层与校验**：Prisma 6.19.3、PostgreSQL（支持本地 PostgreSQL 或托管实例）、Zod 3.24
 - **可视化与测试**：ECharts 6.1.0（按需加载 `echarts/core`）、Vitest 5.1（单元 + 真实 Postgres 并发/准确性集成测试）、Playwright（Chromium 四条黄金路径 E2E）
 
 ---
@@ -65,7 +69,7 @@ flowchart TD
     RestApi["薄 REST 接口 /api/v1/* (withApi: CSRF / Content-Type / Session / Zod)"]
     Services["唯一业务与权限边界 Services (policy.can + 事务状态机 + 审计日志)"]
     Repo["数据分析与仓储层 Analytics Repository (Asia/Shanghai 时区实时 SQL 聚合)"]
-    DB[("Neon PostgreSQL (8 张业务表 + Reservation 部分唯一索引)")]
+    DB[("PostgreSQL (8 张业务表 + Reservation 部分唯一索引)")]
 
     Browser -->|"页面访问与 URL searchParams 筛选"| Pages
     Browser -->|"写操作 / 动态图表 / 图片上传"| RestApi
@@ -193,7 +197,7 @@ erDiagram
    ```bash
    cp .env.example .env
    ```
-3. 执行数据库迁移与确定性演示种子填充（生成 14 位师生/管理员、90 辆电动车、63 条预约含 45 笔历史成交、112 条收藏、1,332 条埋点事件、109 条审计日志）：
+3. 执行数据库迁移与确定性演示种子填充（生成 14 位师生/管理员、90 辆电动车、63 条预约含 45 笔历史成交、118 条收藏、1,350 条埋点事件、109 条审计日志）：
    ```bash
    npx prisma migrate deploy
    npm run db:seed
@@ -209,7 +213,20 @@ erDiagram
    npm run db:reset
    ```
 
-### 6.2 自动化验证矩阵
+### 6.2 腾讯会议现场演示快捷步骤
+
+- 已完成依赖安装与数据库初始化的本机无需云端部署，演示前直接启动本地生产服务并在浏览器打开 `http://localhost:3000` 共享屏幕即可：
+  ```bash
+  npm run start
+  # 若需边改代码边演示，也可使用：npm run dev
+  ```
+- 若正式向老师演示前刚彩排过写入操作，运行一次种子重置即可在约 2 秒内还原为标准初始演示数据：
+  ```bash
+  npm run db:seed
+  # 如需连同迁移校验一并重置：npm run db:reset
+  ```
+
+### 6.3 自动化验证矩阵
 
 本项目包含完整的静态检查、单元测试、真实 PostgreSQL 并发/准确性集成测试与 Playwright 真浏览器端到端验证：
 

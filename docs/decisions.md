@@ -11,6 +11,7 @@
 | ADR-003 | 二手电动车单一预约实体与并发安全状态机 | 已采纳 | 单一 `Reservation` 实体 + 写优先事务/部分唯一索引锁车 + 惰性过期 + 异常定价入待核查队列 | 2026-12-01 |
 | ADR-004 | 三层后台数据统计口径与 ECharts 可视化分析方案 | 已采纳 | 单一 Analytics Repository 实时 SQL 聚合 + 三层数据隔离 + ECharts 核心洞察图 + 因果种子 | 2026-12-01 |
 | ADR-005 | 0 成本 Vercel 部署、PostgreSQL 与无原生依赖图片策略 | 已采纳 | Vercel + 免费 Neon Postgres + 静态 `public/seed-images/` + 纯 JS 去 EXIF 存入 Postgres 表 | 2026-12-01 |
+| ADR-006 | 交付与展示方式调整（本机腾讯会议展示 + GitHub 提交） | 已采纳 | 无需云端部署，以本机启动 `http://localhost:3000` 屏幕共享演示与 GitHub 仓库链接交付为主 | 2026-12-02 |
 
 ---
 
@@ -64,6 +65,16 @@
   - 方案 B：PostgreSQL（Vercel 免费 Neon Postgres）+ 静态种子图（`public/seed-images/`）+ 纯 JS 去 EXIF 后将用户上传 JPEG 存入 Postgres `UploadedImage` 表。
 - **最终决定**：采用 **方案 B**。数据库直接锁定 PostgreSQL（Prisma + Neon 免费层），彻底消除后期从 SQLite 迁移到 Postgres 的成本与方言差异；14–16 张静态种子图按车型映射放入 `public/seed-images/`（不用 Git LFS）；用户上传先经前端 Canvas 压缩，再由服务端约 40 行纯 JS 解析器验证 JPEG 魔数并剥离 `APP1`/`APP13`/`COM` 段（去除 EXIF/GPS，失败返 `422`）后存库，经 `/api/v1/images/[id]` 加 `nosniff` 与强缓存头输出。全程无需购买对象存储或引入原生图像处理依赖。
 - **影响范围**：`prisma/schema.prisma`、迁移 SQL、上传与读取 Route Handler、`.env.example` 与 Vercel 部署配置。
+
+## ADR-006：交付与展示方式调整（本机腾讯会议展示 + GitHub 提交）
+- **状态**：已采纳
+- **日期**：2026-12-02
+- **背景与问题**：项目将通过腾讯会议在本机电脑上直接向指导老师共享屏幕演示，并通过 GitHub 仓库链接提交源码与文档，因此日常迭代与考核验收阶段无需继续维护或验证云端部署环境。
+- **可选方案**：
+  - 方案 A：持续维护并验证云端 Vercel 自动构建与线上域名。
+  - 方案 B：保留 ADR-005 确立的跨平台本地可复现技术基线（PostgreSQL、静态 `public/seed-images/` 种子图及纯 JS 去 EXIF 存库），不再要求后续云端部署，工作流收敛为本机启动 `http://localhost:3000` 演示 + GitHub `main` 仓库交付。
+- **最终决定**：采用 **方案 B**。保留 PostgreSQL、纯 JS JPEG 清洗及确定性 `db:seed` / `db:reset` 脚本以确保任意开发机都能一致启动复现；日常修改完成本地测试后直接推送 GitHub 即可，不再阻塞于云端部署等待或线上探活。
+- **影响范围**：`README.md`、团队交付说明及后续迭代验收流程（`.env.example` 中的 `APP_URL="http://localhost:3000"`、`COOKIE_SECURE="auto"`、`DEMO_MODE="true"` 已与本地演示完全匹配）。
 
 ---
 
