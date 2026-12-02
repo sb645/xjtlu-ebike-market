@@ -1,11 +1,13 @@
+import { PAGE_CONTAINER } from "@/components/layout/page-container";
 import { Card, Skeleton } from "@/components/ui";
+import { cn } from "@/lib/utils";
 
 /** Buyer workspace skeleton: header → tabs → status pills → reservation cards. */
 export default function ReservationsLoading() {
   return (
     <div
       aria-busy="true"
-      className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
+      className={cn(PAGE_CONTAINER, "space-y-6 py-6 sm:py-8")}
     >
       <span className="sr-only" role="status">
         我的预约与收藏加载中

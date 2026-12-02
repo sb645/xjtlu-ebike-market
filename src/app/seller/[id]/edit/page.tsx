@@ -2,6 +2,7 @@ import { ArrowLeft, LockKeyhole } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { PAGE_CONTAINER } from "@/components/layout/page-container";
 import { MotionSection } from "@/components/motion/MotionPrimitives";
 import { SellerRoleBoundary } from "@/components/seller/SellerWorkbenchClient";
 import { VehicleForm } from "@/components/seller/VehicleForm";
@@ -97,7 +98,7 @@ export default async function EditVehiclePage({
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+    <div className={cn(PAGE_CONTAINER, "space-y-6 py-6 sm:py-8")}>
       <MotionSection as="div" trigger="mount" className="space-y-3">
         <Link
           href="/seller"

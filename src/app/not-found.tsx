@@ -2,6 +2,7 @@ import { ArrowLeft, BarChart3, MapPinOff } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { MidnightAurora, XjtluCrestLockup } from "@/components/brand/XjtluBrandMarks";
+import { PAGE_CONTAINER } from "@/components/layout/page-container";
 import {
   buttonVariants,
   Card,
@@ -10,6 +11,7 @@ import {
   CardFooter,
   CardHeader,
 } from "@/components/ui";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "页面未找到 · XJTLU 二手电动车平台",
@@ -17,7 +19,7 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <div className="mx-auto flex max-w-7xl justify-center px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+    <div className={cn(PAGE_CONTAINER, "flex justify-center py-12 sm:py-16")}>
       <Card className="w-full max-w-3xl overflow-hidden md:flex-row">
         <div className="relative isolate flex min-h-52 flex-col justify-between gap-8 overflow-hidden bg-brand p-6 text-white md:w-2/5">
           <MidnightAurora />

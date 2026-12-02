@@ -1,4 +1,6 @@
+import { PAGE_CONTAINER } from "@/components/layout/page-container";
 import { Card, CardContent, CardHeader, Skeleton } from "@/components/ui";
+import { cn } from "@/lib/utils";
 
 function ChartCardSkeleton() {
   return (
@@ -19,7 +21,7 @@ export default function InsightsLoading() {
   return (
     <div
       aria-busy="true"
-      className="mx-auto max-w-7xl space-y-10 px-4 py-6 sm:px-6 sm:py-10 lg:px-8"
+      className={cn(PAGE_CONTAINER, "space-y-10 py-6 sm:py-10")}
     >
       <span className="sr-only" role="status">
         校园行情加载中

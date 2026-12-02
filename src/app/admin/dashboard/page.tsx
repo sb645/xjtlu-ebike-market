@@ -3,6 +3,7 @@ import { ArrowLeft, LogIn, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AdminDashboardClient } from "@/components/analytics/AdminDashboardClient";
+import { PAGE_CONTAINER } from "@/components/layout/page-container";
 import { MotionSection } from "@/components/motion/MotionPrimitives";
 import {
   buttonVariants,
@@ -16,6 +17,7 @@ import {
 } from "@/components/ui";
 import { can } from "@/lib/auth/policy";
 import { getSessionContext } from "@/lib/auth/session";
+import { cn } from "@/lib/utils";
 import { getAdminDashboardAnalytics } from "@/server/services/analytics.service";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +37,7 @@ export default async function AdminDashboardPage() {
       <MotionSection
         as="div"
         trigger="mount"
-        className="mx-auto flex max-w-7xl justify-center px-4 py-16 sm:px-6 lg:px-8"
+        className={cn(PAGE_CONTAINER, "flex justify-center py-16")}
       >
         <Card className="relative w-full max-w-md overflow-hidden">
           <div aria-hidden="true" className="xj-hairline h-0.5 w-full" />

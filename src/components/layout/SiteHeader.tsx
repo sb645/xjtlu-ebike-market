@@ -18,6 +18,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { XjtluHeaderLogo } from "@/components/brand/XjtluBrandMarks";
+import { PAGE_CONTAINER } from "@/components/layout/page-container";
 import { EASE_OUT_EXPO, SlidingTabPill } from "@/components/motion/MotionPrimitives";
 import { Button, buttonVariants, focusRingClass, RoleBadge } from "@/components/ui";
 import { ApiClientError, apiFetch } from "@/lib/api/client";
@@ -142,7 +143,7 @@ export function SiteHeader({ user, activeRole }: SiteHeaderProps) {
     <header className="sticky top-0 z-40">
       <div aria-hidden="true" className="xj-hairline h-0.5" />
       <div className="border-b border-border/70 bg-white/75 shadow-[0_1px_0_rgba(255,255,255,0.6)_inset,0_10px_30px_-24px_rgba(1,5,68,0.35)] backdrop-blur-xl backdrop-saturate-150">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:gap-6 lg:px-8">
+        <div className={cn(PAGE_CONTAINER, "flex h-16 items-center gap-4 lg:gap-6")}>
           {/* Brand */}
           <Link
             href="/"
@@ -287,7 +288,7 @@ export function SiteHeader({ user, activeRole }: SiteHeaderProps) {
             transition={{ duration: 0.32, ease: EASE_OUT_EXPO }}
             className="overflow-hidden border-b border-border/70 bg-white/95 shadow-[0_24px_48px_-28px_rgba(1,5,68,0.45)] backdrop-blur-xl lg:hidden"
           >
-            <div className="mx-auto max-w-7xl space-y-4 px-4 py-4 sm:px-6">
+            <div className={cn(PAGE_CONTAINER, "space-y-4 py-4")}>
               <nav aria-label="主导航（移动端）" className="flex flex-col gap-1">
                 {navItems.map((item) => (
                   <NavLink
@@ -375,7 +376,12 @@ export function SiteHeader({ user, activeRole }: SiteHeaderProps) {
 
       {actionError ? (
         <div role="alert" className="border-b border-danger/20 bg-danger/8 backdrop-blur-xl">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2 text-xs text-danger sm:px-6 lg:px-8">
+          <div
+            className={cn(
+              PAGE_CONTAINER,
+              "flex items-center justify-between gap-3 py-2 text-xs text-danger",
+            )}
+          >
             <span>{actionError}</span>
             <button
               type="button"

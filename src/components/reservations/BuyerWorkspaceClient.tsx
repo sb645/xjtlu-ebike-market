@@ -25,6 +25,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent, type KeyboardEvent } from "react";
+import { PAGE_CONTAINER } from "@/components/layout/page-container";
 import { VehicleCard, VehiclePhotoPlaceholder } from "@/components/market/VehicleCard";
 import {
   MotionSection,
@@ -213,7 +214,7 @@ export function BuyerWorkspaceClient({ workspace }: { workspace: BuyerWorkspaceD
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+    <div className={cn(PAGE_CONTAINER, "space-y-6 py-6 sm:py-8")}>
       <MotionSection as="div" trigger="mount" className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-2">
           <p className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">

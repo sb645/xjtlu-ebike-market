@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PAGE_CONTAINER } from "@/components/layout/page-container";
 import { PricePositionChart } from "@/components/market/PricePositionChart";
 import {
   PRICE_TIER_LABELS,
@@ -79,7 +80,7 @@ export default async function VehicleDetailPage({
   const diff = priceDiffPercent(detail.askingPrice, detail.priceReference);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+    <div className={cn(PAGE_CONTAINER, "py-6 sm:py-8")}>
       <ViewTracker vehicleId={detail.id} />
 
       {/* Breadcrumb */}

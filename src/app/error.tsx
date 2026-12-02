@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowLeft, RotateCw } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
 import { MidnightAurora } from "@/components/brand/XjtluBrandMarks";
+import { PAGE_CONTAINER } from "@/components/layout/page-container";
 import {
   Button,
   buttonVariants,
@@ -14,6 +15,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui";
+import { cn } from "@/lib/utils";
 
 /** Only the opaque server-log digest is ever surfaced — never message/stack. */
 function readDigest(error: unknown): string | null {
@@ -43,7 +45,7 @@ export default function RouteError({
   const reload = () => (retry ?? reset)?.();
 
   return (
-    <div className="mx-auto flex max-w-7xl justify-center px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+    <div className={cn(PAGE_CONTAINER, "flex justify-center py-12 sm:py-16")}>
       <Card className="w-full max-w-3xl overflow-hidden md:flex-row" role="alert">
         <div className="relative isolate flex min-h-44 flex-col justify-end overflow-hidden bg-brand p-6 text-white md:w-2/5">
           <MidnightAurora />

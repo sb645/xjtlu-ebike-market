@@ -16,6 +16,7 @@ import {
   CampusSupplyDemandChart,
 } from "@/components/analytics/PublicInsightsCharts";
 import { MidnightAurora } from "@/components/brand/XjtluBrandMarks";
+import { PAGE_CONTAINER } from "@/components/layout/page-container";
 import {
   AnimatedNumber,
   BorderBeam,
@@ -122,7 +123,7 @@ export default async function MarketInsightsPage() {
   const batteryRows = toRetentionRows(insights.batteryRetention);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-10 px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
+    <div className={cn(PAGE_CONTAINER, "space-y-10 py-6 sm:py-10")}>
       <MotionSection
         as="header"
         trigger="mount"

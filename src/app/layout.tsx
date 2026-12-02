@@ -7,9 +7,11 @@ import {
   Xjtlu20thMark,
   XjtluCrestLockup,
 } from "@/components/brand/XjtluBrandMarks";
+import { PAGE_CONTAINER } from "@/components/layout/page-container";
 import { SiteHeader, type SiteHeaderUser } from "@/components/layout/SiteHeader";
 import { MotionProvider } from "@/components/motion/MotionPrimitives";
 import { getSessionContext, type SessionContext } from "@/lib/auth/session";
+import { cn } from "@/lib/utils";
 import "./globals.css";
 
 export const dynamic = "force-dynamic";
@@ -93,7 +95,7 @@ function SiteFooter() {
   return (
     <footer className="relative isolate mt-12 overflow-hidden bg-brand text-white">
       <MidnightAurora latticeClassName="opacity-[0.06]" />
-      <div className="relative mx-auto max-w-7xl px-4 pt-12 pb-8 sm:px-6 lg:px-8">
+      <div className={cn(PAGE_CONTAINER, "relative pt-12 pb-8")}>
         <div className="grid gap-10 lg:grid-cols-12">
           <div className="space-y-5 lg:col-span-6">
             <XjtluCrestLockup className="h-9 sm:h-10" />

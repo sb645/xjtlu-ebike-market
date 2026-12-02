@@ -39,6 +39,7 @@
   --animate-rise: xj-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-live-ping: xj-live-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
   --animate-float-slow: xj-float 9s ease-in-out infinite;
+  --animate-indeterminate: xj-indeterminate 1.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
 
 /* ------------------------------- Keyframes ------------------------------- */
@@ -87,6 +88,16 @@
   }
   50% {
     transform: translate3d(0, -6px, 0);
+  }
+}
+
+/* A one-third-width comet sweeping its track (pending-results hairline). */
+@keyframes xj-indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
   }
 }
 

@@ -52,6 +52,7 @@ import {
   withAlpha,
 } from "@/components/analytics/PublicInsightsCharts";
 import { EChartBox } from "@/components/charts/EChartBox";
+import { PAGE_CONTAINER } from "@/components/layout/page-container";
 import {
   AnimatedNumber,
   FadeInItem,
@@ -218,7 +219,7 @@ export function AdminDashboardClient({ initialData }: AdminDashboardClientProps)
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+    <div className={cn(PAGE_CONTAINER, "space-y-6 py-6 sm:py-8")}>
       {/* Top bar */}
       <MotionSection
         as="header"
