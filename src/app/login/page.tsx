@@ -78,7 +78,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
             到当面交割。
           </>
         }
-        description="面向西交利物浦大学师生的校内二手电动车流转平台：实名注册、预约确认后交换联系方式、五区地标线下验车。"
+        description="面向西交利物浦大学师生的校内二手电动车流转平台：实名注册、预约确认后交换联系方式、两校区及四大公寓地标线下验车。"
         features={CAPABILITIES}
       />
 

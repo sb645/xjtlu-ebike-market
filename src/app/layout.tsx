@@ -32,7 +32,7 @@ const FOOTER_LINKS = [
   { href: "/admin/login", label: "管理后台入口" },
 ] as const;
 
-const FOOTER_PILLARS = ["西浦邮箱实名", "预约后解锁联系方式", "五区地标线下验车"] as const;
+const FOOTER_PILLARS = ["西浦邮箱实名", "预约后解锁联系方式", "校区与公寓地标验车"] as const;
 
 /**
  * Resolve the session for the global header. A DB hiccup must not take down

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CAMPUS_OF_ZONE, CAMPUS_ZONES_BY_CAMPUS } from "@/lib/constants/xjtlu";
 import {
   adminLoginSchema,
   enableSellerSchema,
@@ -6,6 +7,7 @@ import {
   registerSchema,
   switchRoleSchema,
 } from "@/lib/validation/auth";
+import { parseMarketSearchParams } from "@/server/services/market.service";
 
 describe("auth Zod validation schemas", () => {
   it("registerSchema rejects admin privilege escalation and enforces seller contact info", () => {
@@ -13,7 +15,7 @@ describe("auth Zod validation schemas", () => {
       email: "hacker@student.xjtlu.edu.cn",
       password: "Password123!",
       name: "测试",
-      campusZone: "SIP_NORTH",
+      campusZone: "WENXING",
       accountType: "admin",
     });
     expect(adminAttempt.success).toBe(false);
@@ -22,7 +24,7 @@ describe("auth Zod validation schemas", () => {
       email: "seller@student.xjtlu.edu.cn",
       password: "Password123!",
       name: "陈思远",
-      campusZone: "SIP_NORTH",
+      campusZone: "WENXING",
       accountType: "seller",
     });
     expect(sellerNoContact.success).toBe(false);
@@ -31,7 +33,7 @@ describe("auth Zod validation schemas", () => {
       email: "seller@student.xjtlu.edu.cn",
       password: "Password123!",
       name: "陈思远",
-      campusZone: "SIP_NORTH",
+      campusZone: "SUZHOU_CAMPUS",
       accountType: "seller",
       contactWechat: "siyuan_xjtlu",
     });
@@ -41,7 +43,7 @@ describe("auth Zod validation schemas", () => {
       email: "buyer@student.xjtlu.edu.cn",
       password: "Password123!",
       name: "王一诺",
-      campusZone: "SIP_SOUTH",
+      campusZone: "WENCUI",
       accountType: "buyer",
     });
     expect(buyerOk.success).toBe(true);
@@ -50,10 +52,35 @@ describe("auth Zod validation schemas", () => {
       email: "buyer@student.xjtlu.edu.cn",
       password: "123",
       name: "王一诺",
-      campusZone: "SIP_SOUTH",
+      campusZone: "TAICANG",
       accountType: "buyer",
     });
     expect(shortPw.success).toBe(false);
+  });
+
+  it("maps the 2 XJTLU campuses and 4 Suzhou dorms consistently", () => {
+    expect(CAMPUS_ZONES_BY_CAMPUS.SUZHOU).toEqual([
+      "WENXING",
+      "WENYUAN",
+      "WENHUI",
+      "WENCUI",
+      "SUZHOU_CAMPUS",
+    ]);
+    expect(CAMPUS_ZONES_BY_CAMPUS.TAICANG).toEqual(["TAICANG"]);
+    expect(CAMPUS_OF_ZONE.WENXING).toBe("SUZHOU");
+    expect(CAMPUS_OF_ZONE.SUZHOU_CAMPUS).toBe("SUZHOU");
+    expect(CAMPUS_OF_ZONE.TAICANG).toBe("TAICANG");
+
+    expect(parseMarketSearchParams({ campus: "SUZHOU" })).toMatchObject({
+      campus: "SUZHOU",
+      campusZone: undefined,
+    });
+    expect(
+      parseMarketSearchParams({ campus: "SUZHOU", campusZone: "WENYUAN" }),
+    ).toMatchObject({
+      campus: undefined,
+      campusZone: "WENYUAN",
+    });
   });
 
   it("loginSchema enforces BUYER or SELLER role selection", () => {

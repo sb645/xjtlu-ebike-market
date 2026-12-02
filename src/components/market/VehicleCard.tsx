@@ -18,7 +18,7 @@ import { SpotlightCard } from "@/components/motion/MotionPrimitives";
 import { Badge, focusRingClass, VehicleStatusBadge, type BadgeVariant } from "@/components/ui";
 import {
   BATTERY_TYPE_LABELS,
-  CAMPUS_ZONE_LABELS,
+  CAMPUS_ZONE_FULL_LABELS,
   LICENSE_TYPE_LABELS,
 } from "@/lib/constants/xjtlu";
 import { cn, formatPrice } from "@/lib/utils";
@@ -240,7 +240,7 @@ export function VehicleCard({ vehicle, priority = false }: VehicleCardProps) {
             <p className="flex items-start gap-1.5">
               <MapPin aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-iris/70" />
               <span className="line-clamp-1">
-                {CAMPUS_ZONE_LABELS[vehicle.campusZone]} · {vehicle.pickupLandmark}
+                {CAMPUS_ZONE_FULL_LABELS[vehicle.campusZone]} · {vehicle.pickupLandmark}
               </span>
             </p>
             <div className="flex items-center justify-between gap-2">

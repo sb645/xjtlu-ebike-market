@@ -35,7 +35,7 @@ import {
   type BadgeVariant,
 } from "@/components/ui";
 import { ApiClientError, apiFetch } from "@/lib/api/client";
-import { CAMPUS_ZONE_LABELS, PRICING_ANOMALY_HIGH_RATIO, PRICING_ANOMALY_LOW_RATIO } from "@/lib/constants/xjtlu";
+import { CAMPUS_ZONE_FULL_LABELS, PRICING_ANOMALY_HIGH_RATIO, PRICING_ANOMALY_LOW_RATIO } from "@/lib/constants/xjtlu";
 import { cn, formatDateTimeShanghai, formatPrice } from "@/lib/utils";
 import type {
   AdminAuditLogRowDto,
@@ -579,7 +579,7 @@ export function AdminVehiclesPanel({ initialModerationStatus = "ALL", onDataChan
                         <ExternalLink aria-hidden="true" className="size-3 shrink-0 text-muted" />
                       </Link>
                       <p className="truncate text-xs text-muted">
-                        {row.brand} {row.model} · {CAMPUS_ZONE_LABELS[row.campusZone]}
+                        {row.brand} {row.model} · {CAMPUS_ZONE_FULL_LABELS[row.campusZone]}
                       </p>
                     </td>
                     <td className="max-w-52 px-3 py-2.5">
@@ -907,7 +907,7 @@ export function AdminUsersPanel({ onDataChanged }: AdminUsersPanelProps) {
                         ) : null}
                       </div>
                     </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap text-muted">{CAMPUS_ZONE_LABELS[row.campusZone]}</td>
+                    <td className="px-3 py-2.5 whitespace-nowrap text-muted">{CAMPUS_ZONE_FULL_LABELS[row.campusZone]}</td>
                     <td className="px-3 py-2.5 text-right text-ink tabular-nums">
                       {nf(row.vehicleCount)} / {nf(row.reservationCount)}
                     </td>

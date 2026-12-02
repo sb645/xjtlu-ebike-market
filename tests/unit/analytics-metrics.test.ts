@@ -177,8 +177,8 @@ describe("automatic insights", () => {
         point(7, 25, 0.3, "GREEN_PLATE"),
       ],
       campusSupplyDemand: [
-        { campusZone: "SIP_NORTH", label: "北区", activeSupply: 5, totalDemand: 10, reservationDemand: 5, favoriteDemand: 5, completedDeals: 2 },
-        { campusZone: "SIP_SOUTH", label: "南区", activeSupply: 0, totalDemand: 3, reservationDemand: 1, favoriteDemand: 2, completedDeals: 0 },
+        { campusZone: "WENXING", label: "文星公寓", activeSupply: 5, totalDemand: 10, reservationDemand: 5, favoriteDemand: 5, completedDeals: 2 },
+        { campusZone: "WENCUI", label: "文萃公寓", activeSupply: 0, totalDemand: 3, reservationDemand: 1, favoriteDemand: 2, completedDeals: 0 },
       ],
       completedDealsWithCompetitiveRatio: [
         { priceRatio: 0.95, daysToSell: 4 }, { priceRatio: 0.9, daysToSell: 6 },
@@ -189,7 +189,7 @@ describe("automatic insights", () => {
     });
     expect(insights).toMatchObject([
       { sampleSize: 6, metricHighlight: "+20.0 个百分点" },
-      { sampleSize: 3, metricHighlight: "3.0 倍", summary: expect.stringContaining("南区") },
+      { sampleSize: 3, metricHighlight: "3.0 倍", summary: expect.stringContaining("文萃公寓") },
       { sampleSize: 4, metricHighlight: "相差 9.0 天" },
       { sampleSize: 2, tone: "warning", metricHighlight: "2 辆" },
     ]);

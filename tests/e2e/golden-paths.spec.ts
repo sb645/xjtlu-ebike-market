@@ -203,7 +203,7 @@ test.describe.serial("校园二手电动车平台四条验收路径", () => {
         await form.getByLabel(label).fill(value);
       }
       await form.getByRole("combobox", { name: "苏州牌照类型" }).selectOption("GREEN_PLATE");
-      await form.getByRole("combobox", { name: "常用交割校区" }).selectOption("WENXING_WENCUI");
+      await form.getByRole("combobox", { name: "常用交割区域" }).selectOption("WENXING");
       await form.getByLabel("交割地标").fill(pickupLandmark);
       await form.getByLabel("详细车况说明").fill("平时文星与中心楼通勤使用，无涉水无事故，校内当面验车交割。");
 

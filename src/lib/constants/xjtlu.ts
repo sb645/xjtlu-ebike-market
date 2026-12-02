@@ -10,21 +10,68 @@ import type {
 export const PRICING_ANOMALY_LOW_RATIO = 0.45;
 export const PRICING_ANOMALY_HIGH_RATIO = 1.8;
 
-export const CAMPUS_ZONE_LABELS: Record<CampusZone, string> = {
-  SIP_NORTH: "园区北校区",
-  SIP_SOUTH: "园区南校区",
-  WENXING_WENCUI: "文星 / 文萃宿舍区",
-  HANLIN_DUSHU: "翰林 / 独墅湖周边",
+export type CampusKey = "SUZHOU" | "TAICANG";
+
+export const CAMPUS_KEYS = ["SUZHOU", "TAICANG"] as const;
+
+export const CAMPUS_LABELS: Record<CampusKey, string> = {
+  SUZHOU: "苏州校区",
   TAICANG: "太仓校区",
 };
 
-export const CAMPUS_PICKUP_LANDMARKS: Record<CampusZone, readonly string[]> = {
-  SIP_NORTH: ["中心楼北门车棚", "FB 教学楼西侧停车区", "图书馆东门非机动车位"],
-  SIP_SOUTH: ["南校区 SD 楼门前广场", "BS 商学院南侧非机动车棚", "南校区东门入口"],
-  WENXING_WENCUI: ["文星广场东北角车棚", "文萃广场南门充电桩旁", "菁英公寓西门"],
-  HANLIN_DUSHU: ["翰林缘南门广场", "独墅湖体育馆东侧车棚", "月亮湾地铁口 2 号口"],
-  TAICANG: ["太仓校区教学主楼北广场", "太仓学生公寓 A 区车棚", "太仓校区东门访客停放区"],
+export const CAMPUS_ZONES_BY_CAMPUS: Record<CampusKey, readonly CampusZone[]> = {
+  SUZHOU: ["WENXING", "WENYUAN", "WENHUI", "WENCUI", "SUZHOU_CAMPUS"],
+  TAICANG: ["TAICANG"],
 };
+
+export const CAMPUS_OF_ZONE: Record<CampusZone, CampusKey> = {
+  WENXING: "SUZHOU",
+  WENYUAN: "SUZHOU",
+  WENHUI: "SUZHOU",
+  WENCUI: "SUZHOU",
+  SUZHOU_CAMPUS: "SUZHOU",
+  TAICANG: "TAICANG",
+};
+
+export const CAMPUS_ZONE_LABELS: Record<CampusZone, string> = {
+  WENXING: "文星公寓",
+  WENYUAN: "文缘公寓",
+  WENHUI: "文荟公寓",
+  WENCUI: "文萃公寓",
+  SUZHOU_CAMPUS: "苏州教学区",
+  TAICANG: "太仓校区",
+};
+
+export const CAMPUS_ZONE_FULL_LABELS: Record<CampusZone, string> = {
+  WENXING: "苏州校区 · 文星公寓",
+  WENYUAN: "苏州校区 · 文缘公寓",
+  WENHUI: "苏州校区 · 文荟公寓",
+  WENCUI: "苏州校区 · 文萃公寓",
+  SUZHOU_CAMPUS: "苏州校区 · 教学区",
+  TAICANG: "太仓校区 · 校区与宿舍",
+};
+
+export const CAMPUS_PICKUP_LANDMARKS: Record<CampusZone, readonly string[]> = {
+  WENXING: ["文星公寓北门非机动车棚", "文星广场东北角车棚", "文星公寓西门入口"],
+  WENYUAN: ["文缘公寓南门非机动车棚", "文缘公寓充电桩旁", "文缘公寓东门入口"],
+  WENHUI: ["文荟公寓南门车棚", "文荟广场非机动车停放区", "文荟公寓东门充电区"],
+  WENCUI: ["文萃广场南门充电桩旁", "文萃公寓西门车棚", "文萃公寓北门入口"],
+  SUZHOU_CAMPUS: ["苏州校区中心楼北门车棚", "苏州校区 FB 教学楼西侧停车区", "苏州校区南区 SD 楼门前广场"],
+  TAICANG: ["太仓校区教学主楼北广场", "太仓学生宿舍区车棚", "太仓校区东门非机动车停放区"],
+};
+
+/** Selectable handover landmark groups for a given campus (dormitories + central teaching campus). */
+export function getPickupLandmarkGroups(campus: CampusKey): ReadonlyArray<{
+  zone: CampusZone;
+  label: string;
+  landmarks: readonly string[];
+}> {
+  return CAMPUS_ZONES_BY_CAMPUS[campus].map((zone) => ({
+    zone,
+    label: CAMPUS_ZONE_LABELS[zone],
+    landmarks: CAMPUS_PICKUP_LANDMARKS[zone],
+  }));
+}
 
 export const EBIKE_BRAND_MODELS: ReadonlyArray<{
   brand: string;

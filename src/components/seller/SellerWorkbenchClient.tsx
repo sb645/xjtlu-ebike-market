@@ -60,7 +60,7 @@ import {
   VehicleStatusBadge,
 } from "@/components/ui";
 import { ApiClientError, apiFetch } from "@/lib/api/client";
-import { CAMPUS_ZONE_LABELS } from "@/lib/constants/xjtlu";
+import { CAMPUS_ZONE_FULL_LABELS } from "@/lib/constants/xjtlu";
 import { cn, formatDateTimeShanghai, formatPrice } from "@/lib/utils";
 import type {
   ReservationItemDto,
@@ -541,7 +541,7 @@ function SellerReservationCard({ reservation: r }: { reservation: ReservationIte
                 <Badge variant="neutral">未认证</Badge>
               )}
             </p>
-            <p className="text-xs text-muted">常用校区 · {CAMPUS_ZONE_LABELS[r.counterparty.campusZone]}</p>
+            <p className="text-xs text-muted">常用区域 · {CAMPUS_ZONE_FULL_LABELS[r.counterparty.campusZone]}</p>
           </div>
         </div>
         <ReservationStatusBadge status={r.status} />

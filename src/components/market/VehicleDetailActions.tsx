@@ -31,8 +31,13 @@ import {
   ReservationStatusBadge,
   Textarea,
 } from "@/components/ui";
+import type { CampusZone } from "@prisma/client";
 import { ApiClientError, apiFetch } from "@/lib/api/client";
-import { CAMPUS_PICKUP_LANDMARKS } from "@/lib/constants/xjtlu";
+import {
+  CAMPUS_OF_ZONE,
+  CAMPUS_PICKUP_LANDMARKS,
+  getPickupLandmarkGroups,
+} from "@/lib/constants/xjtlu";
 import { cn, formatDateTimeShanghai, formatPrice } from "@/lib/utils";
 import type { VehicleDetailDto } from "@/types/market";
 import type { FavoriteToggleResultDto, ReservationItemDto } from "@/types/transaction";
@@ -563,13 +568,16 @@ function BookingPanel({
   const [scheduledAt, setScheduledAt] = useState("");
   const [minScheduledAt, setMinScheduledAt] = useState<string | undefined>(undefined);
   const [pickupLandmark, setPickupLandmark] = useState(detail.pickupLandmark);
+  const [landmarkZone, setLandmarkZone] = useState<CampusZone>(detail.campusZone);
   const [buyerNote, setBuyerNote] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [success, setSuccess] = useState(false);
 
-  const presets = CAMPUS_PICKUP_LANDMARKS[detail.campusZone] ?? [];
+  const detailCampus = CAMPUS_OF_ZONE[detail.campusZone];
+  const landmarkGroups = getPickupLandmarkGroups(detailCampus);
+  const presets = CAMPUS_PICKUP_LANDMARKS[landmarkZone] ?? [];
 
   function openForm() {
     if (!scheduledAt) setScheduledAt(defaultScheduledAt());
@@ -682,10 +690,50 @@ function BookingPanel({
               <FieldError id={errId("scheduledAt")} message={fieldErrors.scheduledAt} />
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor={`${baseId}-landmark`} required>
                 约定交割地标
               </Label>
+              {detailCampus === "SUZHOU" ? (
+                <div className="space-y-1.5">
+                  <p className="text-[11px] text-muted">
+                    可在四大公寓与苏州教学区之间自由切换选择交割地点，也可直接输入：
+                  </p>
+                  <div className="flex flex-wrap gap-1" role="group" aria-label="切换可约交割片区">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLandmarkZone(detail.campusZone);
+                        setPickupLandmark(detail.pickupLandmark);
+                      }}
+                      className={cn(
+                        "rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors",
+                        pickupLandmark === detail.pickupLandmark && landmarkZone === detail.campusZone
+                          ? "border-brand/30 bg-brand/[0.08] text-brand"
+                          : "border-border bg-white text-muted hover:text-ink",
+                      )}
+                    >
+                      卖家推荐
+                    </button>
+                    {landmarkGroups.map((group) => (
+                      <button
+                        key={group.zone}
+                        type="button"
+                        onClick={() => setLandmarkZone(group.zone)}
+                        aria-pressed={landmarkZone === group.zone}
+                        className={cn(
+                          "rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors",
+                          landmarkZone === group.zone
+                            ? "border-iris/35 bg-iris/[0.1] text-iris"
+                            : "border-border bg-white text-muted hover:text-ink",
+                        )}
+                      >
+                        {group.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
               {presets.length > 0 ? (
                 <div className="flex flex-wrap gap-1.5" role="group" aria-label="校内常用地标">
                   {presets.map((preset) => (
@@ -711,6 +759,7 @@ function BookingPanel({
                 id={`${baseId}-landmark`}
                 value={pickupLandmark}
                 maxLength={60}
+                placeholder="或输入具体交易地点（如公寓门口、教学楼车棚）"
                 onChange={(e) => setPickupLandmark(e.target.value)}
                 aria-invalid={fieldErrors.pickupLandmark ? true : undefined}
                 aria-describedby={fieldErrors.pickupLandmark ? errId("pickupLandmark") : undefined}

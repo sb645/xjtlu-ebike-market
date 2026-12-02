@@ -61,7 +61,7 @@ export const vehicleCreateSchema = z.object({
     .max(10, "随车配件最多选择 10 项")
     .default([]),
   campusZone: z.enum(CAMPUS_ZONES, {
-    errorMap: () => ({ message: "请选择常用交割校区" }),
+    errorMap: () => ({ message: "请选择车辆所在校区与公寓" }),
   }),
   pickupLandmark: z
     .string()

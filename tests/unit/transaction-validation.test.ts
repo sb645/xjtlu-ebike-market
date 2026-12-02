@@ -32,7 +32,7 @@ describe("transaction validation", () => {
       batteryHealth: "90",
       rangeKm: "45",
       licenseType: "GREEN_PLATE",
-      campusZone: "SIP_NORTH",
+      campusZone: "WENXING",
       pickupLandmark: "North Gate",
       description: "Well maintained e-bike",
       images: ["/seed-images/ebike-01.jpg", "/api/v1/images/image-id_1"],

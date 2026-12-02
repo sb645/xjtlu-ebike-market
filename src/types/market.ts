@@ -7,6 +7,7 @@ import type {
   ReservationStatus,
   VehicleStatus,
 } from "@prisma/client";
+import type { CampusKey } from "@/lib/constants/xjtlu";
 
 export type MarketSortOption =
   | "newest"
@@ -17,6 +18,7 @@ export type MarketSortOption =
 export interface MarketFilterInput {
   q?: string;
   brand?: string;
+  campus?: CampusKey;
   campusZone?: CampusZone;
   licenseType?: LicenseType;
   batteryType?: BatteryType;
@@ -90,6 +92,7 @@ export interface MarketListResult {
   appliedFilters: {
     q?: string;
     brand?: string;
+    campus?: CampusKey;
     campusZone?: CampusZone;
     licenseType?: LicenseType;
     batteryType?: BatteryType;

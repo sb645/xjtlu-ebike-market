@@ -53,10 +53,11 @@ enum BatteryType {
 }
 
 enum CampusZone {
-  SIP_NORTH
-  SIP_SOUTH
-  WENXING_WENCUI
-  HANLIN_DUSHU
+  WENXING
+  WENYUAN
+  WENHUI
+  WENCUI
+  SUZHOU_CAMPUS
   TAICANG
 }
 
@@ -79,7 +80,7 @@ model User {
   isAdmin         Boolean      @default(false)
   contactWechat   String?
   contactPhone    String?
-  campusZone      CampusZone   @default(SIP_NORTH)
+  campusZone      CampusZone   @default(WENXING)
   status          AccountStatus @default(ACTIVE)
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt

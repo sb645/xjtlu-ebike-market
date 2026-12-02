@@ -12,8 +12,11 @@ import type {
 import {
   ACCESSORY_OPTIONS,
   BATTERY_TYPE_LABELS,
+  CAMPUS_OF_ZONE,
   CAMPUS_PICKUP_LANDMARKS,
+  CAMPUS_ZONE_FULL_LABELS,
   CAMPUS_ZONE_LABELS,
+  CAMPUS_ZONES_BY_CAMPUS,
   LICENSE_TYPE_LABELS,
   PRICING_ANOMALY_HIGH_RATIO,
   PRICING_ANOMALY_LOW_RATIO,
@@ -298,7 +301,7 @@ const BUYER_NOTES = [
 ];
 
 function zoneShortLabel(zone: CampusZone): string {
-  return CAMPUS_ZONE_LABELS[zone].split(" ")[0] ?? CAMPUS_ZONE_LABELS[zone];
+  return CAMPUS_ZONE_LABELS[zone];
 }
 
 /* -------------------------------------------------------------------------- */
@@ -421,7 +424,7 @@ export function generateSeedDataset(options: GenerateSeedOptions = {}): SeedData
   };
 
   const buildDescription = (zone: CampusZone, landmark: string): string =>
-    `${rng.pick(DESCRIPTION_OPENERS)}${rng.pick(DESCRIPTION_CONDITIONS)}交割地点：${CAMPUS_ZONE_LABELS[zone]} · ${landmark}，${rng.pick(DESCRIPTION_CLOSERS)}`;
+    `${rng.pick(DESCRIPTION_OPENERS)}${rng.pick(DESCRIPTION_CONDITIONS)}交割地点：${CAMPUS_ZONE_FULL_LABELS[zone]} · ${landmark}，${rng.pick(DESCRIPTION_CLOSERS)}`;
 
   const purchaseYearFor = (createdAtMs: number, ageMonths: number): number =>
     shanghaiYear(createdAtMs - Math.round(ageMonths * 30.44) * DAY_MS);
@@ -545,9 +548,13 @@ export function generateSeedDataset(options: GenerateSeedOptions = {}): SeedData
           : clamp(rng.normalish(1.0, 0.1), 0.78, 1.32);
     const askingPrice = Math.max(100, round10(referencePrice * priceRatioTarget));
     const priceRatio = askingPrice / referencePrice;
-    const campusZone: CampusZone = rng.chance(0.65)
-      ? sellerProfile.campusZone
-      : rng.pick(Object.keys(CAMPUS_PICKUP_LANDMARKS) as CampusZone[]);
+    const sellerCampus = CAMPUS_OF_ZONE[sellerProfile.campusZone];
+    const campusZone: CampusZone =
+      sellerCampus === "TAICANG"
+        ? "TAICANG"
+        : rng.chance(0.7)
+          ? sellerProfile.campusZone
+          : rng.pick(CAMPUS_ZONES_BY_CAMPUS.SUZHOU);
     const pickupLandmark = rng.pick(CAMPUS_PICKUP_LANDMARKS[campusZone]);
     const createdAt = at(createdAtMs);
 

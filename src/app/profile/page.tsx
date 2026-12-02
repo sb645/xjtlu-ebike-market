@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 function toCampusZone(value: string): CampusZone {
-  return value in CAMPUS_ZONE_LABELS ? (value as CampusZone) : "SIP_NORTH";
+  return value in CAMPUS_ZONE_LABELS ? (value as CampusZone) : "WENXING";
 }
 
 export default async function ProfilePage({ searchParams }: { searchParams: SearchParams }) {

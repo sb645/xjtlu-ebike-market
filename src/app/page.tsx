@@ -18,7 +18,10 @@ import { VehicleCard } from "@/components/market/VehicleCard";
 import { MotionSection } from "@/components/motion/MotionPrimitives";
 import { buttonVariants, EmptyState } from "@/components/ui";
 import { getSessionContext } from "@/lib/auth/session";
-import { CAMPUS_ZONE_LABELS } from "@/lib/constants/xjtlu";
+import {
+  CAMPUS_ZONE_LABELS,
+  CAMPUS_ZONES_BY_CAMPUS,
+} from "@/lib/constants/xjtlu";
 import { cn } from "@/lib/utils";
 import {
   getPublicMarketInsights,
@@ -29,15 +32,6 @@ import {
 export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-
-/** Short capsule names for the hero's 5-campus shortcuts. */
-const CAMPUS_SHORT_LABELS: Record<CampusZone, string> = {
-  SIP_NORTH: "园区北校区",
-  SIP_SOUTH: "南校区",
-  WENXING_WENCUI: "文星文萃",
-  HANLIN_DUSHU: "翰林独墅湖",
-  TAICANG: "太仓校区",
-};
 
 function heroCtas(role: ActiveRole | null): { primary: MarketHeroCta; secondary?: MarketHeroCta } {
   switch (role) {
@@ -80,6 +74,7 @@ export default async function MarketHallPage({ searchParams }: { searchParams: S
   const hasActiveFilters = Boolean(
     applied.q ||
       applied.brand ||
+      applied.campus ||
       applied.campusZone ||
       applied.licenseType ||
       applied.batteryType ||
@@ -91,13 +86,15 @@ export default async function MarketHallPage({ searchParams }: { searchParams: S
   const supplyByZone = new Map(
     (insights?.campusSupplyDemand ?? []).map((item) => [item.campusZone, item.activeSupply]),
   );
-  const campuses: MarketHeroCampus[] = (Object.keys(CAMPUS_ZONE_LABELS) as CampusZone[]).map(
-    (zone) => ({
-      zone,
-      label: CAMPUS_SHORT_LABELS[zone],
-      activeSupply: insights ? (supplyByZone.get(zone) ?? 0) : null,
-    }),
-  );
+  const suzhouZones: MarketHeroCampus[] = CAMPUS_ZONES_BY_CAMPUS.SUZHOU.map((zone: CampusZone) => ({
+    zone,
+    label: CAMPUS_ZONE_LABELS[zone],
+    activeSupply: insights ? (supplyByZone.get(zone) ?? 0) : null,
+  }));
+  const suzhouSupply = insights
+    ? suzhouZones.reduce((sum, item) => sum + (item.activeSupply ?? 0), 0)
+    : null;
+  const taicangSupply = insights ? (supplyByZone.get("TAICANG") ?? 0) : null;
   const liveCount = insights?.headline.activeListings ?? (hasActiveFilters ? null : result.total);
 
   return (
@@ -109,8 +106,11 @@ export default async function MarketHallPage({ searchParams }: { searchParams: S
         medianDealPrice={insights?.headline.medianDealPrice ?? null}
         completedDeals={insights?.headline.completedDeals ?? null}
         medianDaysToSell={insights?.headline.medianDaysToSell ?? null}
-        campuses={campuses}
-        activeCampus={applied.campusZone}
+        suzhouSupply={suzhouSupply}
+        taicangSupply={taicangSupply}
+        suzhouZones={suzhouZones}
+        activeCampus={applied.campus}
+        activeCampusZone={applied.campusZone}
       />
 
       {/* Listing */}

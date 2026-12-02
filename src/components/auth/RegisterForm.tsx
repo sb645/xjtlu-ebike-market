@@ -17,7 +17,11 @@ import {
   Select,
 } from "@/components/ui";
 import { ApiClientError, apiFetch } from "@/lib/api/client";
-import { CAMPUS_ZONE_LABELS, isXjtluEmail } from "@/lib/constants/xjtlu";
+import {
+  CAMPUS_ZONE_LABELS,
+  CAMPUS_ZONES_BY_CAMPUS,
+  isXjtluEmail,
+} from "@/lib/constants/xjtlu";
 import { cn } from "@/lib/utils";
 
 type AccountType = "buyer" | "seller";
@@ -37,8 +41,6 @@ interface RegisterBody {
   contactWechat?: string;
   contactPhone?: string;
 }
-
-const CAMPUS_OPTIONS = Object.entries(CAMPUS_ZONE_LABELS) as Array<[CampusZone, string]>;
 
 const ACCOUNT_TYPES: ReadonlyArray<{
   value: AccountType;
@@ -310,11 +312,16 @@ export function RegisterForm() {
                 <option value="" disabled>
                   请选择
                 </option>
-                {CAMPUS_OPTIONS.map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
+                <optgroup label="苏州校区 · 四大公寓与教学区">
+                  {CAMPUS_ZONES_BY_CAMPUS.SUZHOU.map((value) => (
+                    <option key={value} value={value}>
+                      {CAMPUS_ZONE_LABELS[value]}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="太仓校区">
+                  <option value="TAICANG">太仓校区（含太仓宿舍）</option>
+                </optgroup>
               </Select>
               <FieldError id={id("campusZone-error")} message={fieldErrors.campusZone} />
             </div>

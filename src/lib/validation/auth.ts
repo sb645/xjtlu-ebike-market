@@ -1,10 +1,11 @@
 import { z } from "zod";
 
 export const CAMPUS_ZONES = [
-  "SIP_NORTH",
-  "SIP_SOUTH",
-  "WENXING_WENCUI",
-  "HANLIN_DUSHU",
+  "WENXING",
+  "WENYUAN",
+  "WENHUI",
+  "WENCUI",
+  "SUZHOU_CAMPUS",
   "TAICANG",
 ] as const;
 
@@ -43,7 +44,7 @@ export const registerSchema = z
       .min(2, "姓名至少 2 个字符")
       .max(30, "姓名不能超过 30 个字符"),
     campusZone: z.enum(CAMPUS_ZONES, {
-      errorMap: () => ({ message: "请选择常用校区" }),
+      errorMap: () => ({ message: "请选择所属校区与常住公寓" }),
     }),
     accountType: z.enum(["buyer", "seller"], {
       errorMap: () => ({ message: "仅支持注册为买家或卖家" }),

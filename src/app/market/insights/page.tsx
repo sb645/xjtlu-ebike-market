@@ -42,7 +42,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "校园行情 · XJTLU 二手电动车平台",
-  description: "西浦校内二手电动车脱敏行情：品牌价格分布、五区供需热度与保值率对比。",
+  description: "西浦校内二手电动车脱敏行情：品牌价格分布、两校区及四大公寓供需热度与保值率对比。",
 };
 
 /** Ratio (0.62) or percentage points (62) → percentage points. */
@@ -211,9 +211,9 @@ export default async function MarketInsightsPage() {
         <MotionSection as="div" className="min-w-0" delay={0.06}>
           <Card className="h-full">
             <CardHeader>
-              <CardTitle>西浦五区供需热度</CardTitle>
+              <CardTitle>两校区及四大公寓供需热度</CardTitle>
               <CardDescription>
-                供给 = 各校区在售车辆数；需求 = 该校区车辆收到的预约与收藏总数。需求明显高于供给的校区更好出手。
+                供给 = 校区与各宿舍区在售车辆数；需求 = 对应车辆收到的预约与收藏总数。需求明显高于供给的区域更好出手。
               </CardDescription>
             </CardHeader>
             <CardContent>

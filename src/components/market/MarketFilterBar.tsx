@@ -21,8 +21,12 @@ import { Button, buttonVariants, FieldError, focusRingClass } from "@/components
 import { SPRING_SNAPPY } from "@/components/motion/MotionPrimitives";
 import {
   BATTERY_TYPE_LABELS,
+  CAMPUS_KEYS,
+  CAMPUS_ZONE_FULL_LABELS,
   CAMPUS_ZONE_LABELS,
+  CAMPUS_ZONES_BY_CAMPUS,
   LICENSE_TYPE_LABELS,
+  type CampusKey,
 } from "@/lib/constants/xjtlu";
 import { cn, formatPrice } from "@/lib/utils";
 import type { MarketListResult, MarketSortOption } from "@/types/market";
@@ -47,6 +51,7 @@ function buildMarketHref(state: MarketUrlState): string {
   if (state.q) params.set("q", state.q);
   if (state.brand) params.set("brand", state.brand);
   if (state.campusZone) params.set("campusZone", state.campusZone);
+  else if (state.campus) params.set("campus", state.campus);
   if (state.licenseType) params.set("licenseType", state.licenseType);
   if (state.batteryType) params.set("batteryType", state.batteryType);
   if (state.minPrice !== undefined) params.set("minPrice", String(state.minPrice));
@@ -243,8 +248,14 @@ export function MarketFilterBar({ applied, availableBrands, total }: MarketFilte
   if (applied.campusZone)
     chips.push({
       key: "campusZone",
-      label: CAMPUS_ZONE_LABELS[applied.campusZone],
-      remove: { campusZone: undefined },
+      label: CAMPUS_ZONE_FULL_LABELS[applied.campusZone],
+      remove: { campusZone: undefined, campus: undefined },
+    });
+  else if (applied.campus)
+    chips.push({
+      key: "campus",
+      label: applied.campus === "SUZHOU" ? "苏州校区（全部）" : "太仓校区",
+      remove: { campus: undefined, campusZone: undefined },
     });
   if (applied.licenseType)
     chips.push({
@@ -405,18 +416,46 @@ export function MarketFilterBar({ applied, availableBrands, total }: MarketFilte
           <PillSelect
             id={`${ids}-campus`}
             label="交割校区"
-            active={Boolean(requested.campusZone)}
-            value={requested.campusZone ?? ""}
-            onChange={(event) =>
-              applySelect({ campusZone: (event.target.value || undefined) as CampusZone | undefined })
+            active={Boolean(requested.campusZone || requested.campus)}
+            className="lg:max-w-[13.5rem]"
+            value={
+              requested.campusZone ?? (requested.campus ? `CAMPUS:${requested.campus}` : "")
             }
+            onChange={(event) => {
+              const value = event.target.value;
+              if (!value) {
+                applySelect({ campus: undefined, campusZone: undefined });
+              } else if (value.startsWith("CAMPUS:")) {
+                applySelect({
+                  campus: value.slice(7) as CampusKey,
+                  campusZone: undefined,
+                });
+              } else {
+                applySelect({
+                  campus: undefined,
+                  campusZone: value as CampusZone,
+                });
+              }
+            }}
           >
-            <option value="">全部校区</option>
-            {(Object.keys(CAMPUS_ZONE_LABELS) as CampusZone[]).map((zone) => (
-              <option key={zone} value={zone}>
-                {CAMPUS_ZONE_LABELS[zone]}
-              </option>
-            ))}
+            <option value="">全部校区与公寓</option>
+            <optgroup label="按两大校区筛选">
+              {CAMPUS_KEYS.map((key) => (
+                <option key={`CAMPUS:${key}`} value={`CAMPUS:${key}`}>
+                  {key === "SUZHOU" ? "苏州校区（全部）" : "太仓校区"}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="苏州校区 · 四大公寓与教学区">
+              {CAMPUS_ZONES_BY_CAMPUS.SUZHOU.map((zone) => (
+                <option key={zone} value={zone}>
+                  {CAMPUS_ZONE_LABELS[zone]}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="太仓校区">
+              <option value="TAICANG">太仓校区（含宿舍）</option>
+            </optgroup>
           </PillSelect>
 
           <PillSelect
@@ -592,6 +631,7 @@ export function MarketFilterBar({ applied, availableBrands, total }: MarketFilte
 const CLEARED: Partial<MarketUrlState> = {
   q: undefined,
   brand: undefined,
+  campus: undefined,
   campusZone: undefined,
   licenseType: undefined,
   batteryType: undefined,

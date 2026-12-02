@@ -50,7 +50,7 @@ import {
   VehicleStatusBadge,
 } from "@/components/ui";
 import { ApiClientError, apiFetch } from "@/lib/api/client";
-import { CAMPUS_ZONE_LABELS } from "@/lib/constants/xjtlu";
+import { CAMPUS_ZONE_FULL_LABELS } from "@/lib/constants/xjtlu";
 import { cn, formatDateTimeShanghai, formatPrice } from "@/lib/utils";
 import type {
   BuyerWorkspaceDto,
@@ -544,7 +544,7 @@ function BuyerReservationCard({ reservation: r }: { reservation: ReservationItem
                 西浦认证
               </Badge>
             ) : null}
-            <span>· {CAMPUS_ZONE_LABELS[r.counterparty.campusZone]}</span>
+            <span>· {CAMPUS_ZONE_FULL_LABELS[r.counterparty.campusZone]}</span>
           </p>
         </div>
       </div>

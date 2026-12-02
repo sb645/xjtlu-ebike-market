@@ -53,7 +53,7 @@ const vehicleInput = {
   rangeKm: 45,
   licenseType: "GREEN_PLATE",
   accessories: [],
-  campusZone: "SIP_NORTH",
+  campusZone: "WENXING",
   pickupLandmark: "North Gate",
   description: "Integration test listing",
   images: ["/seed-images/ebike-01.jpg"],

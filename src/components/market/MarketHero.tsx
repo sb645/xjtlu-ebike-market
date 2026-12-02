@@ -16,6 +16,7 @@ import {
   FadeInStagger,
 } from "@/components/motion/MotionPrimitives";
 import { buttonVariants } from "@/components/ui";
+import type { CampusKey } from "@/lib/constants/xjtlu";
 import { cn, formatPrice } from "@/lib/utils";
 
 export interface MarketHeroCta {
@@ -26,7 +27,7 @@ export interface MarketHeroCta {
 
 export interface MarketHeroCampus {
   zone: CampusZone;
-  /** Short row label, e.g. 「文星文萃」. */
+  /** Short row label, e.g. 「文星公寓」. */
   label: string;
   /** Live in-stock listings, or null when telemetry is unavailable. */
   activeSupply: number | null;
@@ -42,14 +43,17 @@ export interface MarketHeroProps {
   completedDeals: number | null;
   /** Median days from listing to completed deal. */
   medianDaysToSell: number | null;
-  campuses: MarketHeroCampus[];
-  activeCampus?: CampusZone;
+  suzhouSupply: number | null;
+  taicangSupply: number | null;
+  suzhouZones: MarketHeroCampus[];
+  activeCampus?: CampusKey;
+  activeCampusZone?: CampusZone;
 }
 
 const ASSURANCES: ReadonlyArray<{ icon: LucideIcon; label: string; detail: string }> = [
   { icon: ShieldCheck, label: "西浦邮箱实名", detail: "仅限 @xjtlu.edu.cn 师生注册" },
   { icon: LockKeyhole, label: "预约后解锁联系方式", detail: "卖家确认前不公开微信 / 手机" },
-  { icon: MapPinned, label: "五区地标线下验车", detail: "5 项交割清单逐项核对" },
+  { icon: MapPinned, label: "校区与公寓地标验车", detail: "四大公寓及教学区当面核验" },
 ];
 
 /** Jade live indicator — the hero's only ambient pulse. */
@@ -74,12 +78,15 @@ export function MarketHero({
   medianDealPrice,
   completedDeals,
   medianDaysToSell,
-  campuses,
+  suzhouSupply,
+  taicangSupply,
+  suzhouZones,
   activeCampus,
+  activeCampusZone,
 }: MarketHeroProps) {
   const PrimaryIcon = cta.primary.icon;
   const SecondaryIcon = cta.secondary?.icon;
-  const maxSupply = Math.max(1, ...campuses.map((campus) => campus.activeSupply ?? 0));
+  const maxSuzhouSupply = Math.max(1, ...suzhouZones.map((item) => item.activeSupply ?? 0));
 
   const telemetry: ReadonlyArray<{ label: string; value: string | null; unit?: string }> = [
     { label: "成交中位价", value: medianDealPrice !== null ? formatPrice(medianDealPrice) : null },
@@ -92,6 +99,29 @@ export function MarketHero({
       label: "中位售出周期",
       value: medianDaysToSell !== null ? medianDaysToSell.toFixed(1) : null,
       unit: "天",
+    },
+  ];
+
+  const campusCards: ReadonlyArray<{
+    key: CampusKey;
+    label: string;
+    href: string;
+    supply: number | null;
+    active: boolean;
+  }> = [
+    {
+      key: "SUZHOU",
+      label: "苏州校区",
+      href: "/?campus=SUZHOU",
+      supply: suzhouSupply,
+      active: activeCampus === "SUZHOU",
+    },
+    {
+      key: "TAICANG",
+      label: "太仓校区",
+      href: "/?campusZone=TAICANG",
+      supply: taicangSupply,
+      active: activeCampusZone === "TAICANG" || activeCampus === "TAICANG",
     },
   ];
 
@@ -183,7 +213,7 @@ export function MarketHero({
                   Live · 实时在售
                 </p>
                 <span className="rounded-full border border-white/12 bg-white/[0.06] px-2 py-0.5 text-[11px] text-white/60">
-                  五区汇总
+                  苏州 · 太仓两校区
                 </span>
               </div>
 
@@ -242,22 +272,56 @@ export function MarketHero({
           </FadeInItem>
 
           <FadeInItem className="xj-glass-dark rounded-2xl p-3 sm:p-4">
-            <div className="flex items-baseline justify-between gap-3 px-2.5 pt-1">
-              <p className="text-sm font-medium text-white">5 校区直达</p>
-              <p className="truncate text-[11px] text-white/50">实时在售分布 · 点击按校区筛选</p>
+            <div className="flex items-baseline justify-between gap-3 px-2 pt-0.5">
+              <p className="text-sm font-medium text-white">两校区 · 宿舍片区直达</p>
+              <p className="truncate text-[11px] text-white/50">苏州（四大公寓 + 教学区）· 太仓</p>
             </div>
-            <ul className="mt-2 space-y-0.5">
-              {campuses.map((campus) => {
-                const active = campus.zone === activeCampus;
+
+            {/* 2 primary campuses */}
+            <div className="mt-2.5 grid grid-cols-2 gap-2">
+              {campusCards.map((item) => (
+                <Link
+                  key={item.key}
+                  href={item.href}
+                  aria-current={item.active ? "true" : undefined}
+                  className={cn(
+                    "group flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-[13px] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-white",
+                    item.active
+                      ? "border-[#2dd4bf]/50 bg-[#0d9488]/20 text-white"
+                      : "border-white/10 bg-white/[0.04] text-white/85 hover:border-white/25 hover:bg-white/[0.08]",
+                  )}
+                >
+                  <span className="truncate font-medium">{item.label}</span>
+                  <span className="flex shrink-0 items-center gap-1 tabular-nums">
+                    {item.supply !== null ? (
+                      <span className="text-xs text-white/70">{item.supply} 辆</span>
+                    ) : (
+                      <span aria-hidden="true" className="text-xs text-white/40">
+                        —
+                      </span>
+                    )}
+                    <ArrowUpRight
+                      aria-hidden="true"
+                      className="size-3.5 text-white/35 transition-colors group-hover:text-white/80"
+                    />
+                  </span>
+                </Link>
+              ))}
+            </div>
+
+            {/* Suzhou central campus + 4 surrounding residential dorm complexes */}
+            <ul className="mt-2.5 space-y-0.5 border-t border-white/10 pt-2">
+              {suzhouZones.map((campus) => {
+                const active = campus.zone === activeCampusZone;
                 const supply = campus.activeSupply;
-                const share = supply ? Math.max(6, Math.round((supply / maxSupply) * 100)) : 0;
+                const share = supply ? Math.max(6, Math.round((supply / maxSuzhouSupply) * 100)) : 0;
                 return (
                   <li key={campus.zone}>
                     <Link
                       href={`/?campusZone=${campus.zone}`}
                       aria-current={active ? "true" : undefined}
                       className={cn(
-                        "group grid grid-cols-[5.25rem_minmax(0,1fr)_3.75rem] items-center gap-3 rounded-lg px-2.5 py-2 text-[13px] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-white",
+                        "group grid grid-cols-[5.5rem_minmax(0,1fr)_3.75rem] items-center gap-3 rounded-lg px-2.5 py-1.5 text-[13px] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-white",
                         active
                           ? "bg-[#0d9488]/20 ring-1 ring-[#2dd4bf]/45 ring-inset"
                           : "hover:bg-white/[0.06]",

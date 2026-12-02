@@ -76,7 +76,7 @@ import {
 } from "@/components/ui";
 import { ApiClientError, apiFetch } from "@/lib/api/client";
 import {
-  CAMPUS_ZONE_LABELS,
+  CAMPUS_ZONE_FULL_LABELS,
   LICENSE_TYPE_LABELS,
   PRICING_ANOMALY_HIGH_RATIO,
   PRICING_ANOMALY_LOW_RATIO,
@@ -419,8 +419,8 @@ export function AdminDashboardClient({ initialData }: AdminDashboardClientProps)
             </ChartCard>
 
             <ChartCard
-              title="西浦五区供需对比"
-              description="供给 = 校区在售车辆；需求 = 预约 + 收藏次数。"
+              title="两校区及四大公寓供需对比"
+              description="供给 = 校区与各宿舍区在售车辆；需求 = 预约 + 收藏次数。"
               meta={`在售 n=${data.campusSupplyDemand.reduce((s, c) => s + c.activeSupply, 0)}`}
             >
               <CampusSupplyDemandChart items={data.campusSupplyDemand} height={300} />
@@ -1263,7 +1263,7 @@ function AnomalyTable({
                         </p>
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap text-muted">
-                        {CAMPUS_ZONE_LABELS[item.campusZone]}
+                        {CAMPUS_ZONE_FULL_LABELS[item.campusZone]}
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap text-ink">{item.sellerName}</td>
                       <td className="px-3 py-2.5 text-right font-medium text-ink tabular-nums">

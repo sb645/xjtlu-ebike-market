@@ -49,10 +49,16 @@ import { ApiClientError, apiFetch } from "@/lib/api/client";
 import {
   ACCESSORY_OPTIONS,
   BATTERY_TYPE_LABELS,
+  CAMPUS_KEYS,
+  CAMPUS_LABELS,
+  CAMPUS_OF_ZONE,
   CAMPUS_PICKUP_LANDMARKS,
   CAMPUS_ZONE_LABELS,
+  CAMPUS_ZONES_BY_CAMPUS,
   EBIKE_BRAND_MODELS,
   LICENSE_TYPE_LABELS,
+  getPickupLandmarkGroups,
+  type CampusKey,
 } from "@/lib/constants/xjtlu";
 import { compressImageToJpeg } from "@/lib/images/client-compress";
 import { cn, formatPrice } from "@/lib/utils";
@@ -204,12 +210,23 @@ function Chip({
 /*                                Vehicle form                                */
 /* -------------------------------------------------------------------------- */
 
-export function VehicleForm({ mode, initial, defaultCampusZone = "SIP_NORTH" }: VehicleFormProps) {
+export function VehicleForm({ mode, initial, defaultCampusZone = "WENXING" }: VehicleFormProps) {
   const router = useRouter();
   const formId = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [form, setForm] = useState<FormState>(() => initialState(initial, defaultCampusZone));
+  const [landmarkGroupZone, setLandmarkGroupZone] = useState<CampusZone>(() => {
+    const startZone = initial?.campusZone ?? defaultCampusZone;
+    if (initial?.pickupLandmark) {
+      const campus = CAMPUS_OF_ZONE[startZone];
+      const matched = CAMPUS_ZONES_BY_CAMPUS[campus].find((z) =>
+        CAMPUS_PICKUP_LANDMARKS[z].includes(initial.pickupLandmark),
+      );
+      if (matched) return matched;
+    }
+    return startZone;
+  });
   const [images, setImages] = useState<string[]>(() => (initial ? [...initial.images] : []));
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [bannerError, setBannerError] = useState<{ message: string; conflict: boolean } | null>(null);
@@ -435,7 +452,21 @@ export function VehicleForm({ mode, initial, defaultCampusZone = "SIP_NORTH" }: 
   /* --------------------------------- Render -------------------------------- */
 
   const brandModels = EBIKE_BRAND_MODELS.find((b) => b.brand === brandTrimmed)?.models ?? [];
-  const landmarkPresets = CAMPUS_PICKUP_LANDMARKS[form.campusZone] ?? [];
+  const selectedCampus = CAMPUS_OF_ZONE[form.campusZone];
+  const zoneOptions = CAMPUS_ZONES_BY_CAMPUS[selectedCampus];
+  const landmarkGroups = getPickupLandmarkGroups(selectedCampus);
+  const landmarkPresets = CAMPUS_PICKUP_LANDMARKS[landmarkGroupZone] ?? [];
+
+  function selectCampus(campus: CampusKey) {
+    const nextZone: CampusZone =
+      campus === "TAICANG"
+        ? "TAICANG"
+        : CAMPUS_OF_ZONE[form.campusZone] === "SUZHOU"
+          ? form.campusZone
+          : "WENXING";
+    update("campusZone", nextZone);
+    setLandmarkGroupZone(nextZone);
+  }
   const busy = submitting || upload !== null;
   const retention =
     askingPriceNum !== null && Number(form.originalPrice) > 0
@@ -826,25 +857,88 @@ export function VehicleForm({ mode, initial, defaultCampusZone = "SIP_NORTH" }: 
         {/* Handover */}
         <Card>
           <CardHeader>
-            <CardTitle>交割地点与车况说明</CardTitle>
-            <CardDescription>建议选择校内公开、白天人流较多的地标完成验车交割。</CardDescription>
+            <CardTitle>所在区域与自由约定交割地点</CardTitle>
+            <CardDescription>
+              车辆归属苏州校区或太仓校区；具体验车交易地点可在四大公寓或学校教学区之间自由选择。
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <FieldShell id={fid("campusZone")} label="常用交割校区" required error={fieldErrors.campusZone}>
+            <div className="space-y-2">
+              <Label>所属主校区</Label>
+              <div className="inline-flex rounded-xl border border-border bg-canvas p-1" role="group" aria-label="选择所属主校区">
+                {CAMPUS_KEYS.map((key) => {
+                  const active = selectedCampus === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => selectCampus(key)}
+                      aria-pressed={active}
+                      className={cn(
+                        "rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors",
+                        focusRingClass,
+                        active
+                          ? "bg-brand text-white shadow-[0_1px_2px_rgba(1,5,68,0.12)]"
+                          : "text-muted hover:text-ink",
+                      )}
+                    >
+                      {CAMPUS_LABELS[key]}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <FieldShell id={fid("campusZone")} label="常用交割区域" required error={fieldErrors.campusZone}>
               <Select
                 {...aria("campusZone")}
                 value={form.campusZone}
-                onChange={(e) => update("campusZone", e.target.value as CampusZone)}
+                onChange={(e) => {
+                  const nextZone = e.target.value as CampusZone;
+                  update("campusZone", nextZone);
+                  setLandmarkGroupZone(nextZone);
+                }}
               >
-                {(Object.entries(CAMPUS_ZONE_LABELS) as Array<[CampusZone, string]>).map(([value, label]) => (
+                {zoneOptions.map((value) => (
                   <option key={value} value={value}>
-                    {label}
+                    {value === "TAICANG" ? "太仓校区（含太仓宿舍）" : CAMPUS_ZONE_LABELS[value]}
                   </option>
                 ))}
               </Select>
             </FieldShell>
 
-            <FieldShell id={fid("pickupLandmark")} label="交割地标" required error={fieldErrors.pickupLandmark}>
+            <FieldShell
+              id={fid("pickupLandmark")}
+              label="交割地标"
+              required
+              error={fieldErrors.pickupLandmark}
+              hint="建议选择白天人流较多的公寓门口车棚或教学楼广场；买家预约时也可再协商具体位置。"
+            >
+              {selectedCampus === "SUZHOU" ? (
+                <div className="space-y-1.5">
+                  <p className="text-xs text-muted">按苏州校区教学区 / 四大公寓自由挑选常用地标：</p>
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label="切换苏州校区交割片区">
+                    {landmarkGroups.map((group) => (
+                      <button
+                        key={group.zone}
+                        type="button"
+                        onClick={() => setLandmarkGroupZone(group.zone)}
+                        aria-pressed={landmarkGroupZone === group.zone}
+                        className={cn(
+                          "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+                          focusRingClass,
+                          landmarkGroupZone === group.zone
+                            ? "border-iris/40 bg-iris/[0.1] text-iris"
+                            : "border-border bg-white text-muted hover:text-ink",
+                        )}
+                      >
+                        {group.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
               <div className="flex flex-wrap gap-1.5" role="group" aria-label="校内常用地标">
                 {landmarkPresets.map((preset) => (
                   <Chip
@@ -860,7 +954,7 @@ export function VehicleForm({ mode, initial, defaultCampusZone = "SIP_NORTH" }: 
                 {...aria("pickupLandmark")}
                 value={form.pickupLandmark}
                 maxLength={60}
-                placeholder="或输入具体地标"
+                placeholder="或输入具体交易地点（如公寓门口、教学楼车棚）"
                 onChange={(e) => update("pickupLandmark", e.target.value)}
               />
             </FieldShell>
@@ -877,7 +971,7 @@ export function VehicleForm({ mode, initial, defaultCampusZone = "SIP_NORTH" }: 
                 rows={6}
                 maxLength={1200}
                 value={form.description}
-                placeholder="例如：2024 年 3 月购入，日常通勤北校区，无事故；左侧后视镜有轻微划痕；原装充电器与两把钥匙齐全。"
+                placeholder="例如：2024 年 3 月购入，日常通勤苏州校区中心楼与文星公寓，无事故；左侧后视镜有轻微划痕；原装充电器与两把钥匙齐全。"
                 onChange={(e) => update("description", e.target.value)}
               />
             </FieldShell>

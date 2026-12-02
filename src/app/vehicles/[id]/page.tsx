@@ -47,7 +47,7 @@ import {
 import { getSessionContext } from "@/lib/auth/session";
 import {
   BATTERY_TYPE_LABELS,
-  CAMPUS_ZONE_LABELS,
+  CAMPUS_ZONE_FULL_LABELS,
   HANDOVER_CHECKLIST_ITEMS,
   LICENSE_TYPE_LABELS,
 } from "@/lib/constants/xjtlu";
@@ -179,8 +179,8 @@ export default async function VehicleDetailPage({
                 <KeyStat icon={Gauge} label="实测续航" value={`${detail.rangeKm} km`} />
                 <KeyStat
                   icon={MapPin}
-                  label="交割校区"
-                  value={CAMPUS_ZONE_LABELS[detail.campusZone]}
+                  label="所在区域"
+                  value={CAMPUS_ZONE_FULL_LABELS[detail.campusZone]}
                   numeric={false}
                 />
               </dl>
@@ -217,7 +217,7 @@ export default async function VehicleDetailPage({
                   <SpecItem label="电池健康度" value={`${detail.batteryHealth}%`} numeric />
                   <SpecItem label="实测续航" value={`${detail.rangeKm} km`} numeric />
                   <SpecItem label="牌照类型" value={LICENSE_TYPE_LABELS[detail.licenseType]} />
-                  <SpecItem label="交割校区" value={CAMPUS_ZONE_LABELS[detail.campusZone]} />
+                  <SpecItem label="所在区域" value={CAMPUS_ZONE_FULL_LABELS[detail.campusZone]} />
                   <SpecItem label="交割地标" value={detail.pickupLandmark} />
                 </dl>
 
@@ -388,7 +388,7 @@ function SellerCard({ detail }: { detail: VehicleDetailDto }) {
                 <Badge variant="neutral">未认证</Badge>
               )}
             </div>
-            <p className="mt-0.5 text-xs text-muted">常用校区 · {CAMPUS_ZONE_LABELS[seller.campusZone]}</p>
+            <p className="mt-0.5 text-xs text-muted">常用区域 · {CAMPUS_ZONE_FULL_LABELS[seller.campusZone]}</p>
           </div>
         </div>
       </CardHeader>

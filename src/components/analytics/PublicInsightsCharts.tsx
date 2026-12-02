@@ -372,7 +372,7 @@ export function CampusSupplyDemandChart({ items, height = 300 }: CampusSupplyDem
         size="compact"
         icon={Building2}
         title="暂无校区供需数据"
-        description="有车辆上架或产生预约、收藏后即可看到五区热度对比。"
+        description="有车辆上架或产生预约、收藏后即可看到各校区与公寓供需热度对比。"
       />
     );
   }
@@ -385,7 +385,7 @@ export function CampusSupplyDemandChart({ items, height = 300 }: CampusSupplyDem
     <EChartBox
       option={option}
       height={height}
-      ariaLabel={`西浦五区供需对比分组柱状图${hottest ? `，需求供给比最高的是${hottest.label}` : ""}`}
+      ariaLabel={`两校区及四大公寓供需对比分组柱状图${hottest ? `，需求供给比最高的是${hottest.label}` : ""}`}
     />
   );
 }

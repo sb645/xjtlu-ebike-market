@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 function toCampusZone(value: string): CampusZone {
-  return value in CAMPUS_ZONE_LABELS ? (value as CampusZone) : "SIP_NORTH";
+  return value in CAMPUS_ZONE_LABELS ? (value as CampusZone) : "WENXING";
 }
 
 export default async function NewVehiclePage() {

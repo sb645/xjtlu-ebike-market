@@ -34,7 +34,11 @@ import {
 } from "@/components/ui";
 import { FadeInItem, FadeInStagger, MotionSection } from "@/components/motion/MotionPrimitives";
 import { ApiClientError, apiFetch } from "@/lib/api/client";
-import { CAMPUS_ZONE_LABELS } from "@/lib/constants/xjtlu";
+import {
+  CAMPUS_ZONE_FULL_LABELS,
+  CAMPUS_ZONE_LABELS,
+  CAMPUS_ZONES_BY_CAMPUS,
+} from "@/lib/constants/xjtlu";
 import { cn } from "@/lib/utils";
 
 /** Mirrors the server `SelfUserDto` (the signed-in user's own profile). */
@@ -59,8 +63,6 @@ export interface ProfileClientProps {
 }
 
 type FieldErrors = Record<string, string[]>;
-
-const CAMPUS_OPTIONS = Object.entries(CAMPUS_ZONE_LABELS) as Array<[CampusZone, string]>;
 
 const ROLE_LANDING: Record<ActiveRole, { href: string; label: string }> = {
   BUYER: { href: "/", label: "前往市场大厅" },
@@ -188,7 +190,7 @@ function AccountCard({ user, activeRole }: { user: ProfileUser; activeRole: Acti
         )}
 
         <dl className="grid gap-2 border-t border-border/70 pt-4 text-sm sm:grid-cols-3">
-          <InfoItem label="常用校区" value={CAMPUS_ZONE_LABELS[user.campusZone]} />
+          <InfoItem label="常用校区与公寓" value={CAMPUS_ZONE_FULL_LABELS[user.campusZone]} />
           <InfoItem label="微信号" value={user.contactWechat} />
           <InfoItem label="手机号" value={user.contactPhone} numeric />
         </dl>
@@ -517,7 +519,7 @@ function EnableSellerCard({
           <FieldError id={id("contact-error")} message={contactErr} />
 
           <div className="flex flex-col gap-1.5 sm:max-w-xs">
-            <Label htmlFor={id("campusZone")}>常用交割校区</Label>
+            <Label htmlFor={id("campusZone")}>常用校区与公寓</Label>
             <Select
               id={id("campusZone")}
               value={campusZone}
@@ -525,11 +527,16 @@ function EnableSellerCard({
               aria-invalid={fieldErrors.campusZone ? true : undefined}
               aria-describedby={fieldErrors.campusZone ? id("campusZone-error") : undefined}
             >
-              {CAMPUS_OPTIONS.map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
+              <optgroup label="苏州校区 · 四大公寓与教学区">
+                {CAMPUS_ZONES_BY_CAMPUS.SUZHOU.map((value) => (
+                  <option key={value} value={value}>
+                    {CAMPUS_ZONE_LABELS[value]}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="太仓校区">
+                <option value="TAICANG">太仓校区（含太仓宿舍）</option>
+              </optgroup>
             </Select>
             <FieldError id={id("campusZone-error")} message={fieldErrors.campusZone} />
           </div>

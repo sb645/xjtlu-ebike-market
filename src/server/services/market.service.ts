@@ -2,6 +2,10 @@ import { BatteryType, CampusZone, LicenseType, Prisma } from "@prisma/client";
 import { computeTieredPriceReference } from "@/lib/analytics/metrics";
 import { can } from "@/lib/auth/policy";
 import type { SessionContext } from "@/lib/auth/session";
+import {
+  CAMPUS_KEYS,
+  CAMPUS_ZONES_BY_CAMPUS,
+} from "@/lib/constants/xjtlu";
 import { prisma } from "@/lib/prisma";
 import { canUnlockContact, getEffectiveReservationStatus } from "@/lib/reservations/status";
 import { publicVehicleWhere, readMarketPricePeers, readVehicleViewCounts } from "@/server/repositories/analytics.repository";
@@ -45,10 +49,14 @@ export function parseMarketSearchParams(
   const validRange = minPrice === undefined || maxPrice === undefined || minPrice <= maxPrice;
   const includeReserved = get("includeReserved");
 
+  const campusZone = parseEnum(Object.values(CampusZone), get("campusZone"));
+  const campus = campusZone ? undefined : parseEnum(CAMPUS_KEYS, get("campus"));
+
   return {
     q: get("q")?.slice(0, 120),
     brand: get("brand")?.slice(0, 64),
-    campusZone: parseEnum(Object.values(CampusZone), get("campusZone")),
+    campus,
+    campusZone,
     licenseType: parseEnum(Object.values(LicenseType), get("licenseType")),
     batteryType: parseEnum(Object.values(BatteryType), get("batteryType")),
     minPrice: validRange ? minPrice : undefined,
@@ -94,7 +102,7 @@ export async function listMarketVehicles(
   filters: MarketFilterInput,
   viewerSession: SessionContext | null,
 ): Promise<MarketListResult> {
-  const { q, brand, campusZone, licenseType, batteryType, minPrice, maxPrice } = filters;
+  const { q, brand, campus, campusZone, licenseType, batteryType, minPrice, maxPrice } = filters;
   const sort = filters.sort ?? "newest";
   const includeReserved = filters.includeReserved ?? false;
   const requestedPage = Number.isSafeInteger(filters.page) ? Math.max(1, filters.page!) : 1;
@@ -107,7 +115,11 @@ export async function listMarketVehicles(
   const where: Prisma.VehicleWhereInput = {
     ...visible,
     brand,
-    campusZone,
+    ...(campusZone
+      ? { campusZone }
+      : campus
+        ? { campusZone: { in: [...CAMPUS_ZONES_BY_CAMPUS[campus]] } }
+        : {}),
     licenseType,
     batteryType,
     ...(minPrice !== undefined || maxPrice !== undefined
@@ -161,7 +173,7 @@ export async function listMarketVehicles(
       pageSize: PAGE_SIZE,
       totalPages,
       appliedFilters: {
-        q, brand, campusZone, licenseType, batteryType, minPrice, maxPrice,
+        q, brand, campus: campusZone ? undefined : campus, campusZone, licenseType, batteryType, minPrice, maxPrice,
         includeReserved, sort, page, pageSize: PAGE_SIZE,
       },
       availableBrands: brands.map(({ brand }) => brand),

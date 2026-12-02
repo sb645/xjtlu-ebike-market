@@ -79,7 +79,7 @@ describe("seed catalog", () => {
     expect(SEED_ACCOUNTS.filter((a) => a.canBuy && a.isSeller && !a.isAdmin)).toHaveLength(5);
     expect(SEED_ACCOUNTS.filter((a) => a.canBuy && !a.isSeller && !a.isAdmin)).toHaveLength(8);
     expect(new Set(SEED_ACCOUNTS.map((a) => a.email)).size).toBe(14);
-    expect(new Set(SEED_ACCOUNTS.map((a) => a.campusZone)).size).toBe(5);
+    expect(new Set(SEED_ACCOUNTS.map((a) => a.campusZone)).size).toBe(6);
   });
 });
 

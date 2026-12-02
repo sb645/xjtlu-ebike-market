@@ -63,7 +63,7 @@ function vehicle(key: string, createdAt: Date, overrides: Partial<Prisma.Vehicle
       rangeKm: 45,
       licenseType: "GREEN_PLATE",
       accessories: [],
-      campusZone: "SIP_NORTH",
+      campusZone: "WENXING",
       pickupLandmark: "North Gate",
       description: "Phase 4 analytics fixture",
       images: [],
