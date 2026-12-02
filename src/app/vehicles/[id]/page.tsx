@@ -2,38 +2,34 @@ import type { Metadata } from "next";
 import {
   ArrowLeft,
   BatteryCharging,
-  CalendarClock,
   CalendarDays,
   ChevronRight,
   ClipboardCheck,
   Eye,
   Gauge,
-  Heart,
-  Info,
   LockKeyhole,
   MapPin,
   MessageCircle,
   Phone,
   ShieldCheck,
-  Store,
-  TriangleAlert,
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
 import { PricePositionChart } from "@/components/market/PricePositionChart";
 import {
   PRICE_TIER_LABELS,
   PriceCompetitivenessBadge,
   priceDiffPercent,
 } from "@/components/market/VehicleCard";
+import {
+  VehicleDetailActions,
+  VehicleFavoriteControl,
+} from "@/components/market/VehicleDetailActions";
 import { VehicleGallery } from "@/components/market/VehicleGallery";
 import { ViewTracker } from "@/components/market/ViewTracker";
 import {
   Badge,
-  Button,
-  buttonVariants,
   Card,
   CardContent,
   CardDescription,
@@ -41,7 +37,6 @@ import {
   CardHeader,
   CardTitle,
   ModerationStatusBadge,
-  ReservationStatusBadge,
   VehicleStatusBadge,
 } from "@/components/ui";
 import { getSessionContext } from "@/lib/auth/session";
@@ -175,22 +170,15 @@ export default async function VehicleDetailPage({
                 />
               </dl>
 
-              <ActionPanel detail={detail} />
+              <VehicleDetailActions detail={detail} />
             </CardContent>
 
-            <CardFooter className="justify-between text-xs text-muted tabular-nums">
+            <CardFooter className="flex-wrap justify-between text-xs text-muted tabular-nums">
               <span className="inline-flex items-center gap-1">
                 <Eye aria-hidden="true" className="size-3.5" />
                 {detail.viewCount} 次浏览
               </span>
-              <span className="inline-flex items-center gap-1">
-                <Heart
-                  aria-hidden="true"
-                  className={cn("size-3.5", detail.viewer.isFavorited && "fill-accent text-accent")}
-                />
-                {detail.favoriteCount} 人收藏
-                {detail.viewer.isFavorited ? "（含你）" : null}
-              </span>
+              <VehicleFavoriteControl detail={detail} />
             </CardFooter>
           </Card>
 
@@ -332,177 +320,6 @@ function SpecItem({ label, value, numeric = false }: { label: string; value: str
     <div className="min-w-0 space-y-0.5">
       <dt className="text-xs text-muted">{label}</dt>
       <dd className={cn("font-medium break-words text-ink", numeric && "tabular-nums")}>{value}</dd>
-    </div>
-  );
-}
-
-function Notice({
-  tone,
-  icon: Icon,
-  title,
-  children,
-}: {
-  tone: "brand" | "warning" | "neutral";
-  icon: typeof Info;
-  title: string;
-  children?: ReactNode;
-}) {
-  return (
-    <div
-      className={cn(
-        "flex gap-2.5 rounded-lg border px-3 py-2.5",
-        tone === "brand" && "border-brand/15 bg-brand/8",
-        tone === "warning" && "border-warning/25 bg-warning/8",
-        tone === "neutral" && "border-border bg-canvas",
-      )}
-    >
-      <Icon
-        aria-hidden="true"
-        className={cn(
-          "mt-0.5 size-4 shrink-0",
-          tone === "brand" && "text-brand",
-          tone === "warning" && "text-warning",
-          tone === "neutral" && "text-muted",
-        )}
-      />
-      <div className="min-w-0 space-y-1">
-        <p
-          className={cn(
-            "text-sm font-medium",
-            tone === "brand" && "text-brand",
-            tone === "warning" && "text-warning",
-            tone === "neutral" && "text-ink",
-          )}
-        >
-          {title}
-        </p>
-        {children ? <div className="text-xs leading-relaxed text-muted">{children}</div> : null}
-      </div>
-    </div>
-  );
-}
-
-/** Role-aware transaction entry. Writes land in Phase 3; this renders the boundary. */
-function ActionPanel({ detail }: { detail: VehicleDetailDto }) {
-  const { viewer } = detail;
-  const loginHref = `/login?next=${encodeURIComponent(`/vehicles/${detail.id}`)}`;
-
-  if (viewer.isOwner) {
-    return (
-      <div className="space-y-3">
-        <Notice tone="brand" icon={Store} title="这是您发布的车辆">
-          买家无法看到你的联系方式，直到你在卖家工作台接受其预约。
-          {detail.moderationStatus === "PENDING_REVIEW" && detail.anomalyReason ? (
-            <span className="mt-1 block text-warning">定价待核查：{detail.anomalyReason}</span>
-          ) : null}
-        </Notice>
-        <Link href="/seller" className={cn(buttonVariants({ variant: "primary" }), "w-full")}>
-          前往卖家工作台管理
-        </Link>
-      </div>
-    );
-  }
-
-  if (viewer.canSwitchToBuyer || viewer.activeRole === "SELLER") {
-    return (
-      <Notice tone="warning" icon={TriangleAlert} title="当前为卖家视角，暂不能预约">
-        请先在顶部导航点击「切换为买家视角」，再发起预约看车。买卖身份严格分离，避免误操作。
-      </Notice>
-    );
-  }
-
-  if (viewer.activeRole === "ADMIN") {
-    return (
-      <Notice tone="neutral" icon={ShieldCheck} title="管理员视角仅供查看">
-        管理员不参与交易；如需核查定价请前往
-        <Link href="/admin/dashboard" className="mx-0.5 font-medium text-brand hover:underline">
-          数据大盘
-        </Link>
-        。
-      </Notice>
-    );
-  }
-
-  if (!viewer.authenticated) {
-    return (
-      <div className="space-y-2">
-        <Link href={loginHref} className={cn(buttonVariants({ variant: "primary" }), "w-full")}>
-          登录后预约看车
-        </Link>
-        <p className="text-center text-xs text-muted">
-          仅限西浦邮箱认证师生，预约被卖家确认后解锁联系方式
-        </p>
-      </div>
-    );
-  }
-
-  // BUYER perspective
-  if (viewer.reservation) {
-    const r = viewer.reservation;
-    return (
-      <div className="space-y-3 rounded-lg border border-border bg-canvas/60 p-3">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-sm font-medium text-ink">我的预约</span>
-          <ReservationStatusBadge status={r.status} />
-        </div>
-        <dl className="grid gap-2 text-sm">
-          <div className="flex items-start gap-2">
-            <dt className="flex shrink-0 items-center gap-1 text-muted">
-              <CalendarClock aria-hidden="true" className="size-3.5" />
-              看车时间
-            </dt>
-            <dd className="ml-auto text-right text-ink tabular-nums">
-              {formatDateTimeShanghai(r.scheduledAt)}
-            </dd>
-          </div>
-          <div className="flex items-start gap-2">
-            <dt className="flex shrink-0 items-center gap-1 text-muted">
-              <MapPin aria-hidden="true" className="size-3.5" />
-              约定地标
-            </dt>
-            <dd className="ml-auto text-right text-ink">{r.pickupLandmark}</dd>
-          </div>
-          {r.agreedPrice !== null ? (
-            <div className="flex items-start gap-2">
-              <dt className="text-muted">约定价格</dt>
-              <dd className="ml-auto font-semibold text-ink tabular-nums">
-                {formatPrice(r.agreedPrice)}
-              </dd>
-            </div>
-          ) : null}
-          {r.status === "PENDING" ? (
-            <div className="flex items-start gap-2">
-              <dt className="text-muted">确认截止</dt>
-              <dd className="ml-auto text-right text-warning tabular-nums">
-                {formatDateTimeShanghai(r.expiresAt)}
-              </dd>
-            </div>
-          ) : null}
-        </dl>
-        <Link href="/reservations" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "w-full")}>
-          查看我的预约
-        </Link>
-      </div>
-    );
-  }
-
-  if (detail.status !== "AVAILABLE") {
-    return (
-      <Notice tone="neutral" icon={Info} title="该车辆当前不可预约">
-        车辆{detail.status === "RESERVED" ? "已被其他同学预订" : "已成交或下架"}，可返回市场大厅查看相似车辆。
-      </Notice>
-    );
-  }
-
-  return (
-    <div className="space-y-2">
-      <Button className="w-full" disabled aria-describedby="reserve-hint">
-        <CalendarClock aria-hidden="true" />
-        发起预约看车
-      </Button>
-      <p id="reserve-hint" className="text-center text-xs text-muted">
-        在线预约将于下一版本开放 · 卖家确认后解锁校内联系方式
-      </p>
     </div>
   );
 }

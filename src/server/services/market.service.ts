@@ -3,6 +3,7 @@ import { computeTieredPriceReference } from "@/lib/analytics/metrics";
 import { can } from "@/lib/auth/policy";
 import type { SessionContext } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
+import { canUnlockContact, getEffectiveReservationStatus } from "@/lib/reservations/status";
 import { publicVehicleWhere, readMarketPricePeers, readVehicleViewCounts } from "@/server/repositories/analytics.repository";
 import type {
   MarketFilterInput,
@@ -225,7 +226,7 @@ export async function getVehicleDetail(
     if (!vehicle) return null;
 
     const isOwner = viewerId === vehicle.seller.id;
-    const [peers, viewCounts, sellerCounts] = await Promise.all([
+    const [peers, viewCounts, sellerCounts, liveAccepted] = await Promise.all([
       readMarketPricePeers(db, now),
       readVehicleViewCounts(db, [vehicleId]),
       db.vehicle.groupBy({
@@ -233,6 +234,12 @@ export async function getVehicleDetail(
         where: { ...publicVehicleWhere, sellerId: vehicle.seller.id },
         _count: { _all: true },
       }),
+      vehicle.status === "RESERVED"
+        ? db.reservation.findFirst({
+          where: { vehicleId, status: "ACCEPTED", expiresAt: { gt: now } },
+          select: { id: true },
+        })
+        : null,
     ]);
 
     const {
@@ -240,15 +247,14 @@ export async function getVehicleDetail(
       favorites, _count, reservations, createdAt, ...details
     } = vehicle;
     const activeReservation = reservations?.[0];
-    const status = activeReservation?.status === "ACCEPTED" && activeReservation.expiresAt <= now
-      ? "EXPIRED"
-      : activeReservation?.status;
-    const unlockedContact = viewerSession && (isOwner || status === "ACCEPTED")
+    const status = activeReservation ? getEffectiveReservationStatus(activeReservation, now) : undefined;
+    const unlockedContact = viewerSession && (isOwner || (activeReservation && canUnlockContact(activeReservation, now)))
       ? { wechat: contactWechat, phone: contactPhone }
       : null;
 
     return {
       ...details,
+      status: details.status === "RESERVED" && !liveAccepted ? "AVAILABLE" : details.status,
       createdAt: createdAt.toISOString(),
       anomalyReason: isOwner || canModerate ? details.anomalyReason : null,
       favoriteCount: _count.favorites,
